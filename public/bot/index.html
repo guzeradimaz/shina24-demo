@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Бот шиномонтажа 24/7 · демо</title>
+<meta name="description" content="Демо-концепт Telegram-бота шиномонтажа: калькулятор цены, запись на пост 24/7, напоминание «Еду / Опаздываю / Перенести», согласование доп. работ, живая очередь.">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+:root{
+  --chat-bg:#0E0F11;
+  --in:#1E2024;
+  --out:#3B3410;
+  --out-meta:#FFE27A;
+  --kb:rgba(255,255,255,.075);
+  --kb-hover:rgba(255,255,255,.12);
+  --head:#141518;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:400 15px/1.4 var(--font);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;min-height:100dvh;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+
+/* ---------- ribbon + toolbar ---------- */
+.ribbon{flex:none;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
+  padding:7px var(--pad);background:#1F1B08;border-bottom:1px solid #3B3410;font-size:12.5px;color:#FFE89A;text-align:center}
+.ribbon a{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+.ribbon a:hover{text-decoration:underline}
+.toolbar{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px var(--pad)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--text2);
+  font:600 13px/1 var(--font);cursor:pointer;position:relative;white-space:nowrap}
+.seg button.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.seg .badge{display:none;margin-left:6px;vertical-align:1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;
+  background:var(--accent);color:var(--accent-ink);font:700 10px/16px var(--font)}
+.seg .badge.show{display:inline-block}
+.play{height:40px;padding:0 16px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);
+  font:700 13.5px/1 var(--font);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.play svg{width:12px;height:12px}
+.play.stop{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.play .short{display:none}
+
+/* ---------- stage ---------- */
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:56px;padding:4px 24px 24px}
+.aside{width:320px;flex:none;align-self:center}
+.aside .kicker{font:600 11px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.aside h1{font:400 22px/1.25 var(--font-head);margin:0 0 14px;letter-spacing:-.01em}
+.aside p{color:var(--text2);margin:0 0 18px;font-size:14.5px}
+.aside ol{margin:0 0 20px;padding:0;list-style:none;counter-reset:s}
+.aside li{counter-increment:s;position:relative;padding:0 0 12px 34px;color:var(--text2);font-size:14px}
+.aside li b{color:var(--text);font-weight:600}
+.aside li::before{content:counter(s);position:absolute;left:0;top:-1px;width:22px;height:22px;border-radius:7px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--accent);font:400 11px/21px var(--font-head);text-align:center}
+.aside .hint{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+
+.phone{position:relative;width:400px;height:min(820px,calc(100dvh - 150px));min-height:620px;flex:none;
+  border-radius:46px;background:#050506;padding:10px;border:1px solid #2A2D32}
+.screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;overflow:clip;background:var(--chat-bg);
+  display:flex;flex-direction:column;isolation:isolate}
+.sbar{flex:none;height:34px;display:flex;align-items:center;justify-content:space-between;padding:4px 28px 0 32px;
+  font:600 13.5px/1 var(--font);background:var(--head)}
+.sbar .ic{display:flex;gap:6px;align-items:center}
+.sbar svg{display:block}
+
+/* ---------- chat header ---------- */
+.head{flex:none;height:56px;display:flex;align-items:center;gap:10px;padding:0 6px 0 4px;background:var(--head);
+  border-bottom:1px solid #202328;z-index:3}
+.icon-btn{width:40px;height:40px;border:0;background:transparent;border-radius:20px;display:grid;place-items:center;cursor:pointer;color:var(--text2);flex:none}
+.icon-btn:hover{background:rgba(255,255,255,.06)}
+.icon-btn svg{width:22px;height:22px}
+.ava{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent);
+  color:var(--accent-ink);font:700 12.5px/1 var(--font-head);letter-spacing:-.02em}
+.ava.m{background:#2A2408;color:var(--accent);border:1px solid #4A4114}
+.who{flex:1;min-width:0}
+.who .n{font:400 14px/1.2 var(--font-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.who .n .tag{font:600 10px/1 var(--font);padding:3px 6px;border-radius:6px;background:#2A2408;color:#FFD21F;letter-spacing:.02em}
+.who .s{font-size:12.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .s.is-typing{color:var(--accent)}
+
+/* ---------- chat log ---------- */
+.chats{flex:1;min-height:0;position:relative}
+.log{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:10px 10px 12px;display:flex;flex-direction:column;
+  scrollbar-width:thin;scrollbar-color:#2A2D32 transparent;
+  background-color:var(--chat-bg);
+  background-image:radial-gradient(rgba(255,210,31,.045) 1px,transparent 1.2px),radial-gradient(120% 60% at 50% 0%,rgba(255,210,31,.05),transparent 60%);
+  background-size:18px 18px,100% 100%}
+.log[hidden]{display:none}
+.log>.spacer{flex:1}
+.log>.spacer:has(+ .intro){display:none}
+.pill{align-self:center;margin:8px 0;padding:5px 11px;border-radius:12px;background:rgba(30,32,36,.92);color:var(--text2);
+  font:600 12px/1.2 var(--font);display:flex;align-items:center;gap:8px;max-width:90%;text-align:center}
+.pill .spin{width:12px;height:12px;border-radius:50%;border:2px solid #4A4E55;border-top-color:var(--accent);animation:rot .9s linear infinite;flex:none}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+.row{display:flex;flex-direction:column;margin-top:3px;max-width:88%;animation:pop .22s ease-out}
+.row.in{align-self:flex-start}
+.row.out{align-self:flex-end;align-items:flex-end}
+.row.gap{margin-top:10px}
+.row.wide{width:88%}
+.row.wide .bub{align-self:stretch}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bub{position:relative;padding:7px 11px 7px 12px;border-radius:16px;background:var(--in);word-wrap:break-word;overflow-wrap:anywhere;font-size:14.8px;line-height:1.42}
+.in .bub{border-bottom-left-radius:5px}
+.out .bub{background:var(--out);border-bottom-right-radius:5px}
+.bub b{font-weight:700}
+.bub .muted{color:var(--muted)}
+.bub p{margin:0}
+.bub p+p{margin-top:8px}
+.meta{float:right;margin:7px -3px -4px 10px;font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;line-height:1;position:relative;top:2px}
+.out .meta{color:var(--out-meta)}
+.meta svg{width:16px;height:11px}
+.bub .lnk{color:var(--accent);text-decoration:none;cursor:pointer;border-bottom:1px solid rgba(255,210,31,.35)}
+.bub.media{padding:3px;overflow:hidden}
+.bub.media .cap{padding:6px 8px 4px}
+.bub.media .meta.ov{position:absolute;right:9px;bottom:9px;margin:0;top:auto;padding:4px 7px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff}
+
+.typing{align-self:flex-start;margin-top:8px;background:var(--in);border-radius:16px;border-bottom-left-radius:5px;padding:12px 14px;display:flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#8B9097;animation:blink 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+
+/* album */
+.album{display:grid;gap:2px;border-radius:13px;overflow:hidden;width:100%}
+.album.n1{grid-template-columns:1fr}
+.album.n2{grid-template-columns:1fr 1fr}
+.album.n3{grid-template-columns:1fr 1fr}
+.album.n3 .ph:first-child{grid-column:1/3;aspect-ratio:16/9}
+.album.n4{grid-template-columns:1fr 1fr}
+.ph{position:relative;aspect-ratio:1/1;background:#26292E;cursor:zoom-in;overflow:hidden;border:0;padding:0;display:block;width:100%}
+.album.n1 .ph{aspect-ratio:4/3}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .tg{position:absolute;left:7px;top:7px;padding:4px 7px;border-radius:7px;background:rgba(10,11,13,.72);color:#fff;font:700 10.5px/1 var(--font);letter-spacing:.06em}
+.ph .tg.after{background:var(--accent);color:var(--accent-ink)}
+.ph.zoom img{transform:scale(1.3);transform-origin:40% 60%}
+
+/* compare */
+.cmp{position:relative;aspect-ratio:4/3;border-radius:13px;overflow:hidden;background:#222;touch-action:pan-y;user-select:none;--p:50%}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cmp .b{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.cmp .ln{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.cmp .kn{position:absolute;top:50%;left:var(--p);width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#fff;color:#111;
+  display:grid;place-items:center;pointer-events:none}
+.cmp .kn svg{width:18px;height:18px}
+.cmp .l{position:absolute;bottom:8px;padding:4px 7px;border-radius:7px;font:700 10.5px/1 var(--font);letter-spacing:.06em;pointer-events:none}
+.cmp .l.lb{left:8px;background:rgba(10,11,13,.72)}
+.cmp .l.la{right:8px;background:var(--accent);color:var(--accent-ink)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+
+/* cards inside bubbles */
+.card-t{font:400 13px/1.3 var(--font-head);margin:2px 0 8px;letter-spacing:-.005em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:2px 0 4px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;text-align:right;font-weight:600}
+.note{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07);font-size:13px;color:var(--text2)}
+.foot{font-size:12px;color:var(--muted);margin-top:6px}
+.tl{list-style:none;margin:4px 0 2px;padding:0}
+.tl li{position:relative;padding:0 0 12px 24px;font-size:14px}
+.tl li:last-child{padding-bottom:2px}
+.tl li::before{content:"";position:absolute;left:4px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.tl li::after{content:"";position:absolute;left:8px;top:17px;bottom:-1px;width:2px;background:rgba(79,191,127,.35)}
+.tl li:last-child::after{display:none}
+.tl li.now::before{background:var(--accent);box-shadow:0 0 0 3px rgba(255,210,31,.22)}
+.tl li.now::after,.tl li.wait::after{background:#33373D}
+.tl li.wait::before{background:transparent;border:2px solid #4A4F57;width:10px;height:10px;box-sizing:border-box}
+.tl li .t{float:right;color:var(--muted);font-size:12.5px}
+.tl li.now .t{color:var(--accent)}
+.tl li.wait{color:var(--muted)}
+.ck{list-style:none;margin:6px 0 2px;padding:0}
+.ck li{padding:3px 0 3px 24px;position:relative;font-size:14.3px}
+.ck li::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:5px;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.3' fill='none' stroke='%230D0E10' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.ck li.no{color:var(--muted)}
+.ck li.no::before{background:transparent;border:2px solid #4A4F57}
+.price{width:100%;border-collapse:collapse;font-size:13.3px;margin:2px 0}
+.price th{font:600 10.5px/1 var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:right;padding:0 0 7px 6px}
+.price th:first-child{text-align:left;padding-left:0}
+.price td{padding:6px 0 6px 6px;border-top:1px solid rgba(255,255,255,.06);text-align:right;font-weight:600;white-space:nowrap}
+.price td:first-child{text-align:left;padding-left:0;font-weight:500;white-space:normal;color:var(--text2)}
+.map{position:relative;height:150px;border-radius:12px;overflow:hidden;background:#1A1D21;margin:1px 0 4px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map .pin{position:absolute;left:58%;top:44%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.map .pin span{background:var(--accent);color:var(--accent-ink);font:700 11px/1 var(--font);padding:6px 8px;border-radius:8px;white-space:nowrap}
+.map .pin i{width:2px;height:12px;background:var(--accent)}
+.map .pin b{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:-2px}
+
+/* inline keyboard */
+.kb{display:flex;flex-direction:column;gap:4px;margin-top:4px;width:100%}
+.kb .r{display:flex;gap:4px}
+.kb button{flex:1 1 0;min-width:0;min-height:40px;padding:8px 6px;border:0;border-radius:11px;background:var(--kb);
+  color:var(--text);font:600 13.6px/1.2 var(--font);cursor:pointer;position:relative;transition:background .15s}
+.kb button:hover{background:var(--kb-hover)}
+.kb button.tap{background:rgba(255,210,31,.28)}
+.kb button .ext{position:absolute;right:7px;top:7px;width:9px;height:9px;opacity:.6}
+.kb button.ckb{display:flex;align-items:center;gap:10px;text-align:left;font-weight:500}
+.kb button.ckb i{width:18px;height:18px;flex:none;border-radius:5px;border:2px solid #5A5F67}
+.kb button.ckb.on i{border:0;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.3' fill='none' stroke='%230D0E10' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.kb.done button{opacity:.45;cursor:default;background:rgba(255,255,255,.05)}
+.kb.done button.picked{opacity:1;background:rgba(255,210,31,.16);color:#FFE89A}
+.kb button.star{font-size:15px}
+.kb button.star b{color:var(--accent)}
+
+/* intro card for empty chat */
+.intro{align-self:center;margin:auto 8px;max-width:300px;background:rgba(30,32,36,.95);border-radius:18px;overflow:hidden;text-align:left}
+.intro img{width:100%;height:150px;object-fit:cover;display:block}
+.intro div{padding:12px 14px 14px}
+.intro h3{margin:0 0 6px;font:600 13.5px/1.3 var(--font-head)}
+.intro p{margin:0;font-size:13.8px;color:var(--text2)}
+
+/* ---------- bottom ---------- */
+.chips{flex:none;display:none;gap:6px;padding:8px 10px 2px;overflow-x:auto;background:var(--head);scrollbar-width:none;border-top:1px solid #202328}
+.chips.show{display:flex}
+.chips button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid #4A4114;background:#1F1B08;color:#FFE27A;font:600 13px/1 var(--font);cursor:pointer;white-space:nowrap}
+.bar{flex:none;display:flex;align-items:flex-end;gap:6px;padding:8px 8px 10px;background:var(--head);border-top:1px solid #202328}
+.chips.show+.bar{border-top:0}
+.menu-btn{height:38px;padding:0 12px 0 10px;border-radius:19px;border:0;background:var(--accent);color:var(--accent-ink);
+  font:700 13px/1 var(--font);display:flex;align-items:center;gap:6px;cursor:pointer;flex:none}
+.menu-btn svg{width:16px;height:16px}
+.field{flex:1;min-width:0;height:38px;border-radius:19px;background:var(--surface2);border:1px solid #2A2E33;display:flex;align-items:center;padding:0 14px}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:500 14.5px/1 var(--font)}
+.field input::placeholder{color:#6F747B}
+.send{width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;flex:none;background:transparent;color:#6F747B}
+.send.on{background:var(--accent);color:var(--accent-ink)}
+.send svg{width:19px;height:19px}
+.startbar{flex:none;padding:10px 12px 12px;background:var(--head);border-top:1px solid #202328;display:none}
+.startbar.show{display:block}
+.startbar+.bar{display:none}
+.startbar:not(.show)+.bar{display:flex}
+.startbar .btn{height:46px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+
+/* commands popup */
+.cmds{position:absolute;left:8px;bottom:62px;width:250px;background:#1E2125;border:1px solid #2C3036;border-radius:14px;padding:6px;z-index:6;display:none}
+.cmds.show{display:block}
+.cmds button{display:flex;width:100%;align-items:baseline;gap:10px;border:0;background:transparent;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left}
+.cmds button:hover{background:rgba(255,255,255,.06)}
+.cmds code{font:600 13px/1 ui-monospace,Menlo,monospace;color:var(--accent);min-width:80px}
+.cmds span{font-size:13.5px;color:var(--text2)}
+
+/* viewer */
+.viewer{position:absolute;inset:0;z-index:20;background:#050506;display:none;flex-direction:column}
+.viewer.show{display:flex;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.viewer .vt{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;color:#fff;font:600 14px/1 var(--font)}
+.viewer .vt .icon-btn{color:#fff}
+.viewer .vi{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+.viewer .vi img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.viewer .nav{position:absolute;top:0;bottom:0;width:30%;border:0;background:transparent;cursor:pointer}
+.viewer .nav.p{left:0}.viewer .nav.n{right:0}
+.viewer .vc{flex:none;padding:12px 18px 20px;color:#ddd;font-size:14px;min-height:56px}
+.viewer .vc b{color:#fff}
+
+/* picker sheet */
+.sheet-bg{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.5);display:none}
+.sheet-bg.show{display:block;animation:fade .15s}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:16;background:#17191C;border-radius:20px 20px 0 0;padding:8px 12px 14px;
+  transform:translateY(105%);transition:transform .25s ease,visibility 0s .25s;visibility:hidden;max-height:80%;display:flex;flex-direction:column}
+.sheet.show{transform:none;visibility:visible;transition:transform .25s ease}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:#3A3E44;margin:0 auto 10px}
+.sheet .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sheet .sh b{font:600 13.5px/1.2 var(--font-head)}
+.sheet .sh span{font-size:12.5px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;overflow-y:auto;min-height:0;border-radius:10px}
+.grid button{position:relative;aspect-ratio:1;border:0;padding:0;background:#222;cursor:pointer;overflow:hidden}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.grid button i{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);
+  font:700 11px/18px var(--font);font-style:normal;text-align:center;color:var(--accent-ink)}
+.grid button.sel i{background:var(--accent);border-color:var(--accent)}
+.grid button.sel img{opacity:.75}
+.sheet .btn{margin-top:12px;height:48px}
+
+/* ---------- responsive ---------- */
+@media (max-width:999px){
+  .aside{display:none}
+}
+@media (max-width:520px){
+  .ribbon{font-size:11.5px;gap:4px 10px;padding:6px 12px}
+  .toolbar{padding:8px 10px;gap:8px;justify-content:space-between}
+  .seg button{padding:0 10px;font-size:12.5px}
+  .play{padding:0 12px;height:38px}
+  .play .long{display:none}.play .short{display:inline}
+  .stage{padding:0;gap:0;align-items:stretch}
+  .phone{width:100%;height:auto;min-height:0;border-radius:0;padding:0;border:0;background:none}
+  .screen{border-radius:0}
+  .sbar{display:none}
+  .row{max-width:88%}.row.wide{width:88%}
+}
+@media (max-width:360px){.seg button{padding:0 8px;font-size:12px}}
+
+/* ---------- extra widgets ---------- */
+.posts{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
+.pst{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:8px 10px}
+.pst .ph1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+.pst .ph1 b{font:400 12px/1 var(--font-head);letter-spacing:.02em}
+.pst .ph1 span{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.pst .car{font-size:13.5px;margin:5px 0 7px;color:var(--text2)}
+.pst .bar2{height:5px;border-radius:3px;background:#2A2E33;overflow:hidden}
+.pst .bar2 i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.pst.free .bar2 i{background:var(--ok)}
+.qline{display:flex;gap:6px;align-items:center;margin:2px 0 8px;flex-wrap:wrap}
+.qline .q{height:26px;min-width:26px;padding:0 8px;border-radius:8px;background:#2A2E33;color:var(--text2);font:600 12px/26px var(--font);text-align:center}
+.qline .q.me{background:var(--accent);color:var(--accent-ink)}
+.qline .ar{color:var(--muted);font-size:12px}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 4px}
+.big3 div{background:rgba(255,255,255,.04);border-radius:10px;padding:8px 6px;text-align:center}
+.big3 b{display:block;font:400 17px/1.1 var(--font-head);color:var(--text)}
+.big3 b.a{color:var(--accent)}
+.big3 span{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.25}
+.mq{list-style:none;margin:4px 0 2px;padding:0}
+.mq li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13.5px}
+.mq li:first-child{border-top:0}
+.mq .p{font:600 10.5px/1.2 var(--font);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-top:2px}
+.mq li.act .p{color:var(--accent)}
+.mq .s{color:var(--muted);font-size:12.5px}
+.stp{display:flex;gap:4px;margin:8px 0 2px}
+.stp i{flex:1;height:4px;border-radius:2px;background:#2A2E33}
+.stp i.on{background:var(--accent)}
+html.still *,html.still *::before,html.still *::after{animation:none!important;transition:none!important}
+
+.bub .big{font:700 22px/1.2 var(--font-mono);letter-spacing:-.01em;margin:4px 0 2px}
+.bub .mono,.note.mono{font-family:var(--font-mono);font-size:12px;word-break:break-all}
+.intro .credit{margin-top:8px;font-size:11.5px;color:var(--muted)}
+.intro .credit a{color:var(--text2)}
+.intro .intro-art svg{display:block;width:100%;height:120px}
+.tl li.now::before{box-shadow:0 0 0 3px rgba(255,210,31,.22)}
+</style><style>
+/* ---------- board, works, map widgets ---------- */
+.ribbon{gap:4px 14px}
+.bub .big{font:700 22px/1.2 var(--font-mono);letter-spacing:-.01em;margin:4px 0 2px}
+.card-t{font-family:var(--font);font-weight:700;font-size:13.5px}
+.stbar{display:flex;gap:4px;margin:8px 0 2px}
+.stbar i{flex:1;height:4px;border-radius:2px;background:#33363B}
+.stbar i.on{background:var(--accent)}
+.stbar i.ok{background:var(--ok)}
+.stl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+.works{list-style:none;margin:6px 0 4px;padding:0}
+.works li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.07);font-size:14px}
+.works li b{font-family:var(--font-mono);font-weight:700;white-space:nowrap}
+.works li.tot{font-weight:700}
+.board{display:flex;flex-direction:column;gap:7px;margin:4px 0 2px}
+.bp{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:7px 9px}
+.bp .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:4px}
+.bp .h b{font-weight:700}
+.bp .h span{color:var(--muted)}
+.bp .ld{height:4px;border-radius:2px;background:#2C2F34;overflow:hidden;margin-bottom:5px}
+.bp .ld i{display:block;height:100%;background:var(--accent)}
+.bi{display:grid;grid-template-columns:86px 1fr;gap:6px;font-size:12.8px;padding:2px 0;color:var(--text2)}
+.bi .t{font:600 12px/1.5 var(--font-mono);color:var(--text)}
+.bi.me .t,.bi.me{color:var(--accent)}
+.bi.ch .t{color:#FFC56B}
+.bi.done{opacity:.45}
+.bi s{color:var(--muted);font-weight:400}
+.evt{font-size:12.8px;color:var(--text2);padding:5px 0 0;border-top:1px dashed rgba(255,255,255,.1);margin-top:6px}
+.evt b{color:var(--text)}
+.revq{font-size:13.6px;color:var(--text2);border-left:3px solid var(--danger);padding:2px 0 2px 9px;margin:4px 0}
+.stars1{color:var(--danger);font-size:12px;letter-spacing:1px}
+.variant{font-size:14.3px}
+.tagm{display:inline-block;font:600 10.5px/1 var(--font);padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.07);color:var(--muted);margin-left:6px;vertical-align:1px}
+.dent{display:block;width:100%;aspect-ratio:4/3}
+.intro .intro-art svg{display:block;width:100%;height:120px}
+.intro .credit{margin-top:8px;font-size:11.5px;color:var(--muted)}
+.intro .credit a{color:var(--text2)}
+.kb button.ff{background:rgba(255,210,31,.14);color:#FFE89A}
+.inc{margin-top:8px;font-size:13px;color:var(--text2);line-height:1.4}
+.inc b{color:var(--text);font-weight:600}
+.inc.no b{color:var(--muted)}
+.sm{font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="ribbon">
+  <span>Демо-концепт, не официальный бот шиномонтажа</span>
+  <a href="../">← к предложению</a>
+  <a href="https://guzerchuk.site" target="_blank" rel="noopener">guzerchuk.site</a>
+</div>
+
+<div class="toolbar">
+  <div class="seg" role="tablist">
+    <button id="vClient" class="on" role="tab">Клиент<span class="badge" id="cBadge">1</span></button>
+    <button id="vMaster" role="tab">Мастер<span class="badge" id="mBadge">1</span></button>
+  </div>
+  <button class="play" id="play"><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span class="long">Смотреть сценарий</span><span class="short">Сценарий</span></button>
+</div>
+
+<main class="stage">
+  <section class="aside">
+    <div class="kicker">Как работает бот</div>
+    <h1>Цена в записи = цена на кассе</h1>
+    <ol>
+      <li><b>Калькулятор</b>: итог с расшифровкой</li>
+      <li><b>Запись</b> на свободный пост 24/7</li>
+      <li><b>Еду / Опаздываю</b> - очередь пересчитается</li>
+      <li><b>Доп. работа</b> только после «Согласовать»</li>
+    </ol>
+    <div class="hint">Нажмите «Смотреть сценарий». Демо, цены и время примерные · <a href="https://guzerchuk.site" target="_blank" rel="noopener">guzerchuk.site</a></div>
+  </section>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="sbar"><span id="sbTime">17:40</span><span class="ic">
+        <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#F1F0EC"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#F1F0EC"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#F1F0EC"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#F1F0EC"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="#8B8F96"/><rect x="2" y="2" width="15" height="8" rx="2" fill="#F1F0EC"/><rect x="22.6" y="4" width="1.6" height="4" rx=".8" fill="#8B8F96"/></svg>
+      </span></div>
+      <div class="head">
+        <button class="icon-btn" aria-label="Назад" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="ava" id="ava">24</div>
+        <div class="who"><div class="n" id="hName">Шиномонтаж 24/7 у МКАД</div><div class="s" id="hSub">бот · Ландера 54А</div></div>
+        <button class="icon-btn" id="restart" title="Начать чат заново" aria-label="Начать заново"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="chats">
+        <div class="log" id="logClient"></div>
+        <div class="log" id="logMaster" hidden></div>
+      </div>
+      <div class="startbar" id="startbar"><button class="btn" id="startBtn">Начать</button></div>
+      <div class="bar">
+        <button class="menu-btn" id="menuBtn"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h10M3 11.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Меню</button>
+        <form class="field" id="form" autocomplete="off"><input id="inp" placeholder="Сообщение" enterkeyhint="send"></form>
+        <button class="send" id="sendBtn" aria-label="Отправить"><svg viewBox="0 0 20 20"><path d="M3 10l14-6.5L12.5 17l-2.6-5.6z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="cmds" id="cmds"></div>
+    </div>
+  </div>
+</main>
+
+<script src="../site/engine.js"></script>
+<script>
+(function(){
+'use strict';
+if (/[?&]still\b/.test(location.search)) document.documentElement.classList.add('still');
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+class Cancel extends Error {}
+const TICK = '<svg viewBox="0 0 16 11"><path d="M1 6l3 3 6-7M6 9l1 .9 6-7.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const EXT = '<svg class="ext" viewBox="0 0 10 10"><path d="M3 1h6v6M9 1L2 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const E = window.ShinaEngine;
+
+/* fake clock: demo "now" starts at 17:40 today */
+const START = 17*60 + 40;
+let clock = START, ticks = 0;
+const fmt = m => String(Math.floor(m/60)%24).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+function now(){ ticks++; if (ticks % 3 === 0) clock++; $('#sbTime').textContent = fmt(clock); return fmt(clock); }
+function setClock(m){ if (m > clock) clock = m; $('#sbTime').textContent = fmt(clock); }
+
+/* ================= chats ================= */
+function mkChat(id, el){ return {id, el, epoch:0, typing:null, started:false}; }
+const C = mkChat('client', $('#logClient'));
+const M = mkChat('master', $('#logMaster'));
+let view = 'client';
+
+function scrollDown(chat){ const el = chat.el; el.scrollTop = el.scrollHeight; requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }); }
+function reveal(chat, el){
+  const L = chat.el, r = el.getBoundingClientRect(), lr = L.getBoundingClientRect();
+  if (r.bottom > lr.bottom) L.scrollTop += r.bottom - lr.bottom + 8;
+  else if (r.top < lr.top) L.scrollTop -= lr.top - r.top + 8;
+}
+function sleep(chat, ep, ms){ return new Promise((res, rej) => setTimeout(() => (chat.epoch === ep ? res() : rej(new Cancel())), ms)); }
+function setSub(){
+  const chat = view === 'client' ? C : M, s = $('#hSub');
+  if (chat.typing){ s.textContent = 'печатает…'; s.classList.add('is-typing'); }
+  else { s.textContent = view === 'client' ? 'бот · Ландера 54А' : 'служебный режим · мастер'; s.classList.remove('is-typing'); }
+}
+function showTyping(chat){
+  const t = document.createElement('div'); t.className = 'typing'; t.innerHTML = '<i></i><i></i><i></i>';
+  chat.el.appendChild(t); chat.typing = t; setSub(); scrollDown(chat);
+}
+function hideTyping(chat){ if (chat.typing){ chat.typing.remove(); chat.typing = null; setSub(); } }
+const lastSide = new Map();
+function append(chat, node, side){
+  if (lastSide.get(chat.id) !== side) node.classList.add('gap');
+  lastSide.set(chat.id, side);
+  if (chat.typing) chat.el.insertBefore(node, chat.typing); else chat.el.appendChild(node);
+  scrollDown(chat); return node;
+}
+function pill(chat, html, cls){
+  const p = document.createElement('div'); p.className = 'pill ' + (cls||''); p.innerHTML = html;
+  if (chat.typing) chat.el.insertBefore(p, chat.typing); else chat.el.appendChild(p);
+  lastSide.set(chat.id, 'pill'); scrollDown(chat); return p;
+}
+/* message: {html, media, wide, kb, side} */
+function render(chat, m){
+  const side = m.side || 'in';
+  const row = document.createElement('div');
+  row.className = 'row ' + side + (m.wide || m.kb ? ' wide' : '');
+  const bub = document.createElement('div');
+  bub.className = 'bub' + (m.media ? ' media' : '');
+  const meta = '<span class="meta' + (m.media && !m.html ? ' ov' : '') + '">' + now() + (side === 'out' ? TICK : '') + '</span>';
+  if (m.media){
+    bub.appendChild(m.media);
+    if (m.html){ const cap = document.createElement('div'); cap.className = 'cap'; cap.innerHTML = m.html + meta; bub.appendChild(cap); }
+    else bub.insertAdjacentHTML('beforeend', meta);
+  } else bub.innerHTML = m.html + meta;
+  row.appendChild(bub);
+  if (m.kb) row.appendChild(keyboard(chat, m.kb));
+  return append(chat, row, side);
+}
+async function say(chat, ep, m, wait){
+  showTyping(chat);
+  try {
+    const len = (m.html || '').replace(/<[^>]+>/g,'').length;
+    await sleep(chat, ep, wait != null ? wait : Math.min(1400, 480 + len * 6 + (m.media ? 500 : 0)));
+  } finally { hideTyping(chat); }
+  const el = render(chat, m);
+  await sleep(chat, ep, 240);
+  return el;
+}
+function userSays(chat, html){ return render(chat, {html: esc(html), side:'out'}); }
+function openUrl(url){
+  if (/^https?:/.test(url)){ window.open(url, '_blank', 'noopener'); return; }
+  if (url.startsWith('tel:')){ location.href = url; return; }
+  const abs = new URL(url, location.href).href;
+  try { window.top.location.href = abs; } catch (e) { location.href = abs; }
+}
+/* inline keyboard. buttons: {t, go, url, keep, cls, echo} */
+function keyboard(chat, rows){
+  const kb = document.createElement('div'); kb.className = 'kb';
+  rows.forEach(r => {
+    const rr = document.createElement('div'); rr.className = 'r';
+    r.forEach(b => {
+      const btn = document.createElement('button');
+      btn.innerHTML = b.html || esc(b.t);
+      btn.dataset.label = b.t;
+      if (b.cls) btn.className = b.cls;
+      if (b.url) btn.insertAdjacentHTML('beforeend', EXT);
+      btn.addEventListener('click', ev => {
+        if (kb.classList.contains('done')) return;
+        if (b.url){ openUrl(b.url); return; }
+        if (b.keep){ b.go(btn, ev); return; }
+        kb.classList.add('done'); btn.classList.add('picked');
+        act(chat, b.go, b.echo === false ? null : (b.echo || b.t));
+      });
+      rr.appendChild(btn);
+    });
+    kb.appendChild(rr);
+  });
+  return kb;
+}
+function act(chat, fn, echo){
+  chat.epoch++; hideTyping(chat);
+  const ep = chat.epoch;
+  if (echo) userSays(chat, echo);
+  Promise.resolve().then(() => fn(ep)).catch(e => { if (!(e instanceof Cancel)) console.error(e); });
+}
+
+/* ================= data ================= */
+let CFG, BS, ME, inputMode, cUnread = 0, mUnread = 0, QUEUE = 2, SUB = false, EXTRAS = [], arrived = false;
+const CLIENT = {name:'Андрей', phone:'+375 29 123-45-67'};
+const S = {veh:null, rad:null, job:null, opts:[], day:0, slot:null};
+const money = v => E.money(v);
+const DAYN = ['сегодня', 'завтра'];
+const meB = () => BS.find(b => b.id === ME);
+const postName = id => CFG.posts.find(p => p.id === id).name;
+const addr = () => CFG.business.address + ' (' + CFG.business.district + ')';
+const quoteS = () => E.quote(CFG, S.veh, S.rad, S.job, S.opts);
+const rows = (btns, n) => { const r = []; for (let i = 0; i < btns.length; i += n) r.push(btns.slice(i, i + n)); return r; };
+function freshState(){
+  BS = E.demoBookings(CFG);
+  ME = null; inputMode = null; QUEUE = 2; SUB = false; EXTRAS = []; arrived = false;
+  Object.assign(S, {veh:null, rad:null, job:null, opts:[], day:0, slot:null});
+}
+const total = () => { const b = meB(); return b.price == null ? null : b.price + EXTRAS.filter(x => x.status === 'approved').reduce((a, x) => a + x.price, 0); };
+
+/* ================= CLIENT BOT ================= */
+const menuKb = () => [
+  [{t:'🧮 Рассчитать цену', go: calcStart}, {t:'🗓 Записаться', go: bookStart}],
+  [{t:'🚗 Без записи сейчас', go: walkin}],
+  [{t:'📋 Мои записи', go: myBookings}, {t:'📍 Как доехать', go: contacts}],
+  [{t: SUB ? '🔕 Не писать об окнах' : '🔔 Сообщать о свободных окнах', go: subscribe}],
+];
+const backBtn = {t:'‹ Меню', go: mainMenu};
+function startClient(){
+  if (C.started) return;
+  C.started = true;
+  $('#startbar').classList.remove('show');
+  C.el.querySelector('.intro')?.remove();
+  pill(C, 'Сегодня');
+}
+async function greet(ep){
+  inputMode = null;
+  await say(C, ep, {html:'<p>🛞 <b>' + esc(CFG.business.name) + '</b> · круглосуточно</p><p>Цена - до начала работ. Запись на точное время.</p>', kb: menuKb()});
+}
+async function mainMenu(ep){ inputMode = null; await say(C, ep, {html:'Чем помочь?', kb: menuKb()}, 420); }
+
+/* live queue without booking */
+async function walkin(ep){
+  await say(C, ep, {html: QUEUE ? '🚗 ' + E.walkinText(CFG, QUEUE).replace(/(\d+ маш\S+, ~\d+ мин)/, '<b>$1</b>') + '.<br><span class="muted">Очередь обновляет мастер. Без ожидания - запишитесь на время.</span>'
+    : '🟢 <b>Сейчас свободно</b> - можно подъезжать.<br>📍 ' + esc(addr()),
+    kb:[[{t:'🔄 Обновить', go: walkin}, {t:'🗓 Записаться', go: bookStart}], [backBtn]]}, 520);
+}
+
+/* calculator */
+async function calcStart(ep){
+  Object.assign(S, {veh:null, rad:null, job:null, opts:[]});
+  const v = CFG.vehicles.map(x => ({t: x.emoji + ' ' + x.name, go: e => pickVeh(e, x.id)}));
+  await say(C, ep, {html:'🧮 <b>Расчёт цены</b><br>Какая машина?', kb: rows(v, 2).concat([[backBtn]])}, 480);
+}
+async function pickVeh(ep, v){
+  S.veh = v;
+  const r = E.radiiFor(CFG, v).map(x => ({t:'R' + x, go: e => pickRad(e, x)}));
+  await say(C, ep, {html: esc(E.veh(CFG, v).emoji + ' ' + E.veh(CFG, v).name) + '<br>Радиус дисков?', kb: rows(r, 5).concat([[{t:'‹ Тип авто', go: calcStart}]])}, 460);
+}
+async function pickRad(ep, r){
+  S.rad = r;
+  const js = CFG.jobs.filter(j => !j.price || E.basePrice(CFG, j.id, S.veh, r) != null)
+    .map(j => [{t: j.short + ' · ' + money(E.basePrice(CFG, j.id, S.veh, r)), go: e => pickJob(e, j.id)}]);
+  await say(C, ep, {html: esc(E.veh(CFG, S.veh).name) + ' R' + r + '<br>Что делаем?', kb: js.concat([[{t:'‹ Радиус', go: e => pickVeh(e, S.veh)}]])}, 480);
+}
+async function pickJob(ep, j){
+  S.job = j; S.opts = [];
+  const os = E.optionsFor(CFG, j);
+  if (!os.length) return quoteCard(ep);
+  const kb = os.map(o => [{t:'◻️ ' + o.name + ' +' + o.add[j] + ' BYN', keep:true, go: btn => {
+    const on = !S.opts.includes(o.id);
+    S.opts = on ? S.opts.concat(o.id) : S.opts.filter(x => x !== o.id);
+    btn.textContent = (on ? '☑️ ' : '◻️ ') + o.name + ' +' + o.add[j] + ' BYN';
+  }}]);
+  kb.push([{t:'Готово →', go: quoteCard}]);
+  await say(C, ep, {html: esc(E.label(CFG, S.veh, S.rad, j)) + '<br>Есть что-то из этого? Отметьте и нажмите «Готово».', kb}, 480);
+}
+function receiptHtml(q){
+  return '<ul class="works">' + q.lines.map((l, i) => '<li><span>' + (i ? '+ ' : '') + esc(l.name) + '</span><b>' + money(l.price) + '</b></li>').join('') +
+    '<li class="tot"><span>Итого · ~' + q.duration + ' мин</span><b>' + money(q.total) + '</b></li></ul>';
+}
+async function quoteCard(ep){
+  const q = quoteS();
+  await say(C, ep, {wide:true, html:'<div class="card-t">🧾 ' + esc(E.label(CFG, S.veh, S.rad, S.job)) + '</div>' + receiptHtml(q) +
+    '<div class="inc"><b>✅ Входит:</b> ' + q.included.map(esc).join(' · ') + '</div><div class="inc no"><b>➖ Не входит:</b> ' + q.excluded.map(esc).join(' · ') + '</div>' +
+    '<div class="muted sm">' + esc(CFG.price_note) + '</div>',
+    kb:[[{t:'🗓 Записаться' + (q.total != null ? ' за ' + q.total + ' BYN' : ''), go: bookStart}], [{t:'🔁 Пересчитать', go: calcStart}, backBtn]]}, 700);
+}
+
+/* booking */
+async function bookStart(ep){
+  if (ME && meB() && meB().status !== 'cancelled' && meB().status !== 'done'){
+    await say(C, ep, {html:'У вас уже есть запись на <b>' + E.fmt(meB().start) + '</b>.', kb:[[{t:'📋 Моя запись', go: myBookings}], [backBtn]]}, 480); return;
+  }
+  if (!S.job){ await say(C, ep, {html:'Сначала посчитаем цену - её и зафиксируем в записи.'}, 420); return calcStart(ep); }
+  const q = quoteS();
+  await say(C, ep, {html:'🗓 ' + esc(E.label(CFG, S.veh, S.rad, S.job)) + ' · ' + money(q.total) + '<br>Какой день? Работаем 24/7.',
+    kb:[[{t:'Сегодня', go: e => pickDay(e, 0)}, {t:'Завтра', go: e => pickDay(e, 1)}], [backBtn]]}, 480);
+}
+function slotsFor(day, per){
+  const dur = E.duration(CFG, S.job, S.veh);
+  return E.freeSlots(CFG, BS.filter(b => b.id !== ME), dur, day, day === 0 ? clock : null, per).map(s => s.t);
+}
+async function pickDay(ep, day){
+  S.day = day;
+  const ps = CFG.periods.map(p => ({p, n: slotsFor(day, p).length})).filter(x => x.n)
+    .map(x => ({t: x.p.name + ' ' + x.p.from + '-' + x.p.to + ' · ' + x.n, go: e => pickPer(e, x.p)}));
+  await say(C, ep, {html:'Время суток на ' + DAYN[day] + '?', kb: rows(ps, 2).concat([[{t:'‹ Другой день', go: bookStart}]])}, 480);
+}
+async function pickPer(ep, p){
+  const ts = slotsFor(S.day, p).slice(0, 12);
+  const kb = rows(ts.map(t => ({t: E.fmt(t), go: e => pickSlot(e, t)})), 4);
+  kb.push([{t:'‹ Другое время', go: e => pickDay(e, S.day)}]);
+  await say(C, ep, {html:'Свободное время на ' + DAYN[S.day] + '.<br><span class="muted">Пост подберём сами.</span>', kb}, 520);
+}
+async function pickSlot(ep, t){
+  S.slot = t;
+  const q = quoteS();
+  await say(C, ep, {wide:true, html:'<div class="card-t">Проверьте запись</div>🕒 ' + DAYN[S.day] + ' в <b>' + E.fmt(t) + '</b><br>🧾 ' + esc(E.label(CFG, S.veh, S.rad, S.job)) + ': <b>' + money(q.total) + '</b>',
+    kb:[[{t:'✅ Записаться', go: askPhone}], [{t:'‹ Другое время', go: e => pickDay(e, S.day)}]]}, 500);
+}
+async function askPhone(ep){
+  await say(C, ep, {html:'📞 Номер для связи? Позвоним, только если что-то изменится.', kb:[[{t:'📞 Отправить номер', echo:false, go: booked}]]}, 480);
+}
+async function booked(ep){
+  render(C, {side:'out', html:'<b>📞 ' + CLIENT.name + '</b><br>' + CLIENT.phone});
+  const q = quoteS();
+  const start = S.day * 1440 + (S.slot % 1440);
+  const post = E.pickPost(CFG, BS.filter(b => b.id !== 99), start, q.duration);
+  if (!post){ await say(C, ep, {html:'Это время только что заняли 😕 Выберите другое.', kb:[[{t:'‹ Другое время', go: e => pickDay(e, S.day)}]]}, 450); return; }
+  BS = BS.filter(x => x.id !== 99);
+  BS.push({id:99, post, vehicle:S.veh, radius:S.rad, job:S.job, start, dur:q.duration, price:q.total, lines:q.lines, status:'booked', name:CLIENT.name, me:true});
+  ME = 99; EXTRAS = []; arrived = false;
+  const b = meB();
+  await say(C, ep, {wide:true, html:'✅ Записали: <b>' + DAYN[S.day] + ' в ' + E.fmt(start) + '</b>, ' + esc(postName(post)) +
+    '<br>📍 ' + esc(addr()) + '<br>🧾 ' + esc(E.label(CFG, S.veh, S.rad, S.job)) + ': <b>' + money(q.total) + '</b> - цена зафиксирована' +
+    '<div class="note">' + esc(CFG.guarantee) + '</div>',
+    kb: S.day === 0 ? [[{t:'⏩ Демо: напоминание за час', cls:'ff', go: remind}], [backBtn]] : [[backBtn]]}, 650);
+  notifyMaster({wide:true, html:'🆕 <b>Запись из бота</b>: ' + DAYN[S.day] + ' в ' + E.fmt(start) + ', ' + esc(postName(post)) + '<br>' + esc(E.label(CFG, b.vehicle, b.radius, b.job)) + ' · ' + money(b.price) + '<br>👤 ' + CLIENT.name + ' ' + CLIENT.phone});
+}
+
+/* reminder -> Еду / Опаздываю / Перенести */
+async function remind(ep){
+  const b = meB(); if (!b) return mainMenu(ep);
+  setClock(b.start - 60);
+  pill(C, fmt(clock) + ' · за час до записи');
+  await say(C, ep, {wide:true, html:'⏰ <b>Через час</b> ждём вас: <b>' + E.fmt(b.start) + '</b>, ' + esc(postName(b.post)) +
+    '<br>🧾 ' + esc(E.label(CFG, b.vehicle, b.radius, b.job)) + ' · ' + money(b.price) + '<br>📍 ' + esc(addr()),
+    kb:[[{t:'🚗 Еду', go: going}, {t:'⏱ Опаздываю', go: late}], [{t:'🔁 Перенести', go: resched}]]}, 600);
+}
+async function going(ep){
+  const b = meB();
+  await say(C, ep, {html:'👍 Ждём к ' + E.fmt(b.start) + '. Пост за вами.', kb:[[{t:'⏩ Демо: машина на посту', cls:'ff', go: arrive}]]}, 450);
+}
+function boardHtml(marks){
+  const load = E.dayLoad(CFG, BS, 0);
+  return '<div class="board">' + CFG.posts.map(p => {
+    const items = BS.filter(b => b.post === p.id && b.status !== 'cancelled' && b.start < 1440).sort((a, c) => a.start - c.start);
+    return '<div class="bp"><div class="h"><b>' + esc(p.name) + '</b><span>загрузка ' + load[p.id] + '%</span></div><div class="ld"><i style="width:' + Math.min(100, load[p.id] * 3) + '%"></i></div>' +
+      items.map(b => {
+        const mk = (marks || {})[b.id];
+        return '<div class="bi' + (b.me ? ' me' : '') + (mk ? ' ch' : '') + (b.status === 'done' ? ' done' : '') + '"><span class="t">' + E.fmt(b.start) + '-' + E.fmt(b.start + b.dur) + '</span><span>' +
+          (b.me ? 'Вы · ' : esc(b.name) + ' · ') + esc(E.job(CFG, b.job).short) + ' R' + b.radius + (mk ? ' <s>' + esc(mk) + '</s>' : '') + (b.status === 'in_work' ? ' · в работе' : b.status === 'done' ? ' · готово' : '') + '</span></div>';
+      }).join('') + '</div>';
+  }).join('') + '</div>';
+}
+async function late(ep){
+  const b = meB(); if (!b || b.status !== 'booked') return;
+  const changes = E.applyLate(CFG, BS, ME, 15);
+  await say(C, ep, {html:'👌 Ждём к <b>' + E.fmt(b.start) + '</b>. Очередь пересчитали, пост за вами.'}, 600);
+  const marks = {}, lines = [];
+  changes.slice(1).forEach(c => {
+    const x = BS.find(y => y.id === c.id);
+    if (c.toPost !== c.fromPost && c.to === c.from){ marks[c.id] = 'было: ' + postName(c.fromPost); lines.push('↪️ <b>' + esc(x.name) + '</b>: время прежнее, ' + esc(postName(c.toPost))); }
+    else { marks[c.id] = 'было ' + E.fmt(c.from); lines.push('↪️ <b>' + esc(x.name) + '</b>: «можно чуть позже» - к ' + E.fmt(c.to) + ' вместо ' + E.fmt(c.from)); }
+  });
+  if (!lines.length) lines.push('Следующих клиентов не задело.');
+  await say(C, ep, {wide:true, html:'<div class="card-t">📋 Очередь сегодня (так видит мастер)</div>' + boardHtml(marks) + '<div class="evt">' + lines.join('<br>') + '</div>',
+    kb:[[{t:'⏩ Демо: машина на посту', cls:'ff', go: arrive}]]}, 900);
+  notifyMaster({wide:true, html:'⏱ <b>' + CLIENT.name + '</b> опаздывает на 15 мин → ' + E.fmt(b.start) + '<br>' + lines.join('<br>') + '<br><span class="muted">Клиентам ушли уведомления.</span>'});
+}
+async function resched(ep){
+  const b = meB();
+  const list = E.freeSlots(CFG, BS.filter(x => x.id !== ME), b.dur, 0, clock).map(s => s.t).filter(t => t !== b.start && t >= 21 * 60).slice(0, 8);
+  const btns = list.map(t => ({t: E.fmt(t), go: async e => {
+    const old = b.start, oldPost = b.post;
+    b.post = E.pickPost(CFG, BS.filter(x => x.id !== ME), t, b.dur); b.start = t;
+    await say(C, e, {html:'✅ Перенесли на <b>' + E.fmt(t) + '</b>, ' + esc(postName(b.post)) + '. Цена та же.', kb:[[backBtn]]}, 500);
+    const off = E.earlyOffer(CFG, BS, oldPost, old, clock);
+    let extra = '';
+    if (off){ const x = BS.find(y => y.id === off.id); extra = '<br>🟢 ' + esc(x.name) + ': «можно чуть раньше» - к ' + E.fmt(off.to) + ' вместо ' + E.fmt(off.from); }
+    notifyMaster({html:'🔁 ' + CLIENT.name + ' перенёс запись: ' + E.fmt(old) + ' → <b>' + E.fmt(t) + '</b>' + extra});
+  }}));
+  await say(C, ep, {html:'🔁 На какое время перенести?', kb: rows(btns, 4).concat([[backBtn]])}, 500);
+}
+
+/* in work -> extra work approval -> done */
+async function arrive(ep){
+  const b = meB(); if (!b) return bookStart(ep);
+  if (arrived) return;
+  arrived = true; b.status = 'in_work';
+  setClock(b.start + 2);
+  pill(C, fmt(clock) + ' · машина на посту');
+  await say(C, ep, {html:'🔧 <b>Машина в работе</b> · ' + esc(postName(b.post)) + '<br>Цена зафиксирована: ' + money(b.price) + '.',
+    kb:[[{t:'⏩ Демо: мастер нашёл прокол', cls:'ff', go: e => masterPropose(e, 'x_puncture', true)}]]}, 600);
+  notifyMaster(carCardMsg());
+}
+function extraMsg(x, idx){
+  const b = meB(), cur = total();
+  return {wide:true, html:'🔧 <b>Мастер предлагает доп. работу</b><br>' + esc(x.name) + ' - <b>' + money(x.price) + '</b><br>Без вашего согласия не делаем.' + (cur != null ? ' Итог станет ' + (cur + x.price) + ' BYN.' : ''),
+    kb:[[{t:'✅ Согласовать', go: e => decide(e, idx, 'approved')}, {t:'✖️ Отказаться', go: e => decide(e, idx, 'declined')}]]};
+}
+async function masterPropose(ep, xid, fromClient){
+  const b = meB(); if (!b || (fromClient && EXTRAS.length)) return;
+  const [name, price] = E.extraPrice(CFG, xid, b.vehicle, b.radius);
+  const x = {name, price, status:'pending'}; EXTRAS.push(x);
+  const idx = EXTRAS.length - 1;
+  if (fromClient){
+    notifyMaster({html:'📨 Отправили клиенту: ' + esc(name) + ' - ' + money(price) + '. Ждём ответ.'});
+    setClock(clock + 12);
+    await say(C, ep, extraMsg(x, idx), 800);
+  } else {
+    await say(M, ep, {html:'📨 Отправили клиенту: ' + esc(name) + ' - ' + money(price) + '. Ждём ответ.'}, 450);
+    setClock(clock + 12);
+    pushClient(extraMsg(x, idx));
+  }
+}
+async function decide(ep, idx, d){
+  const x = EXTRAS[idx]; if (x.status !== 'pending') return;
+  x.status = d;
+  await say(C, ep, {html: d === 'approved' ? '✅ Согласовано. Мастер продолжает.' : '👌 Не делаем. Цена прежняя.',
+    kb:[[{t:'⏩ Демо: мастер закончил', cls:'ff', go: e => finish(e, true)}]]}, 450);
+  notifyMaster({wide:true, html: (d === 'approved' ? '✅ <b>Клиент согласовал</b>: ' + esc(x.name) + ' - ' + money(x.price) + '. Итог ' + money(total()) + '.'
+    : '✖️ <b>Клиент отказался</b>: ' + esc(x.name) + '. Не делаем, цена ' + money(total()) + '.'), kb:[[{t:'✅ Готово', go: e => finish(e, false)}]]});
+}
+function doneMsg(){
+  const b = meB();
+  const parts = [esc(E.job(CFG, b.job).short) + ' ' + money(b.price)].concat(EXTRAS.filter(x => x.status === 'approved').map(x => esc(x.name) + ' ' + money(x.price)));
+  return {wide:true, html:'✅ <b>Готово!</b> Можно забирать.<br>🧾 ' + parts.join(' + ') + ' = <b>' + money(total()) + '</b><div class="note">Ничего сверх согласованного.</div>',
+    kb:[[{t:'⭐ Оценить в Google', url: CFG.demo.google_url}], [backBtn]]};
+}
+async function finish(ep, fromClient){
+  const b = meB(); if (!b || b.status === 'done') return;
+  EXTRAS.forEach(x => { if (x.status === 'pending') x.status = 'declined'; });
+  b.status = 'done'; setClock(clock + 25);
+  if (fromClient){
+    notifyMaster({html:'✅ #99 готово. Клиенту ушёл итог: ' + money(total()) + '.'});
+    pill(C, fmt(clock));
+    await say(C, ep, doneMsg(), 700);
+  } else {
+    await say(M, ep, {html:'✅ #99 готово. Клиенту ушёл итог: ' + money(total()) + '.', kb: masterKb()}, 450);
+    pushClient(doneMsg());
+  }
+}
+
+/* my bookings, address, subscription */
+async function myBookings(ep){
+  const b = meB();
+  if (!b){ await say(C, ep, {html:'Записей пока нет.', kb:[[{t:'🧮 Рассчитать цену', go: calcStart}], [backBtn]]}, 450); return; }
+  const st = {booked:'Записан', in_work:'В работе', done:'Готово'}[b.status] || b.status;
+  await say(C, ep, {wide:true, html:'<b>' + DAYN[Math.floor(b.start / 1440)] + ' в ' + E.fmt(b.start) + '</b> · ' + esc(postName(b.post)) + ' · ' + st + '<br>🧾 ' + esc(E.label(CFG, b.vehicle, b.radius, b.job)) + ': ' + money(total()),
+    kb: b.status === 'booked' ? [[{t:'⏱ Опаздываю', go: late}, {t:'🔁 Перенести', go: resched}], [backBtn]] : [[backBtn]]}, 480);
+}
+const MAP_SVG = '<svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice"><rect width="300" height="150" fill="#18191B"/>' +
+  '<path d="M-10 30 C 80 50, 130 110, 310 112" stroke="#2C2E31" stroke-width="18" fill="none"/><path d="M-10 30 C 80 50, 130 110, 310 112" stroke="#FFD21F" stroke-width="1.2" stroke-dasharray="8 7" fill="none"/>' +
+  '<path d="M100 150 L128 84" stroke="#2C2E31" stroke-width="7"/><text x="232" y="100" fill="#B7B8B4" font-size="10" font-weight="600" font-family="Golos Text,sans-serif">МКАД</text>' +
+  '<text x="8" y="140" fill="#80827F" font-size="9" font-family="Golos Text,sans-serif">Курасовщина · схема условная</text></svg>';
+async function contacts(ep){
+  const b = CFG.business;
+  await say(C, ep, {wide:true, html:'<div class="map">' + MAP_SVG + '<div class="pin"><span>Ландера 54А</span><i></i><b></b></div></div>' +
+    '<p>📍 ' + esc(b.city + ', ' + addr()) + '<br>🕒 ' + esc(b.hours_text) + '<br>📞 ' + esc(b.phone) + '</p>',
+    kb:[[{t:'Google Карты', url: b.maps.google}, {t:'Яндекс Карты', url: b.maps.yandex}], [backBtn]]}, 600);
+}
+async function subscribe(ep){
+  SUB = !SUB;
+  await say(C, ep, {html: SUB ? '🔔 Подписка включена: напишем, когда в сезон появятся свободные окна.' : '🔕 Подписка выключена.', kb: menuKb()}, 450);
+}
+
+/* free text */
+async function onClientText(v){
+  const t = v.toLowerCase();
+  if (/сколько|цен|стоит|прайс|радиус|r1|r2/.test(t)) return act(C, calcStart, v);
+  if (/очеред|сейчас|без записи|работаете/.test(t)) return act(C, walkin, v);
+  if (/запис|окно|свобод|ноч/.test(t)) return act(C, bookStart, v);
+  if (/где|адрес|доехать|мкад/.test(t)) return act(C, contacts, v);
+  if (/опазд/.test(t) && ME) return act(C, late, v);
+  act(C, async e => { await say(C, e, {html:'Я лучше понимаю кнопки 🙂', kb: menuKb()}, 450); }, v);
+}
+function pushClient(m){
+  if (!C.started) startClient();
+  render(C, m);
+  if (view !== 'client'){ cUnread++; const b = $('#cBadge'); b.textContent = cUnread; b.classList.add('show'); }
+}
+
+/* ================= MASTER BOT ================= */
+const masterKb = () => [
+  [{t:'📋 Посты сегодня', go: today}, {t:'🔧 Машина клиента', go: carCard}],
+  [{t:'🚗 Живая очередь', go: queueAdm}, {t:'📣 Окна на завтра', go: broadcast}],
+];
+function masterHello(){
+  const n = BS.filter(b => b.status !== 'cancelled' && b.start < 1440).length;
+  return {wide:true, html:'<div class="card-t">🛠 Панель мастера</div><dl class="kv"><dt>Записей сегодня</dt><dd>' + n + '</dd><dt>Постов</dt><dd>' + CFG.posts.length + ' (демо)</dd><dt>Без записи в очереди</dt><dd>' + QUEUE + '</dd></dl>', kb: masterKb()};
+}
+function notifyMaster(m){
+  if (!M.started){ M.started = true; pill(M, 'Сегодня'); render(M, masterHello()); }
+  render(M, m);
+  if (view !== 'master'){ mUnread++; const b = $('#mBadge'); b.textContent = mUnread; b.classList.add('show'); }
+}
+async function masterStart(ep){ M.started = true; pill(M, 'Сегодня'); await say(M, ep, masterHello(), 500); }
+async function today(ep){
+  await say(M, ep, {wide:true, html:'<div class="card-t">📋 Посты на сегодня · ' + fmt(clock) + '</div>' + boardHtml(), kb: masterKb()}, 650);
+}
+function carCardMsg(){
+  const b = meB();
+  const st = {booked:'Записан', in_work:'В работе', done:'Готово'}[b.status];
+  const mark = {pending:'⏳', approved:'✅', declined:'✖️'};
+  const kb = [];
+  if (b.status !== 'done'){
+    kb.push([{t:'➕ Предложить доп. работу', go: extraMenu}]);
+    kb.push(b.status === 'booked' ? [{t:'🔧 В работе', go: e => { if (!arrived) act(C, arrive, null); return say(M, e, {html:'Статус: <b>В работе</b> ✓<br><span class="muted">Клиенту ушло уведомление.</span>'}, 400); }}, {t:'✅ Готово', go: e => finish(e, false)}]
+      : [{t:'✅ Готово', go: e => finish(e, false)}]);
+  }
+  kb.push([{t:'‹ Панель', go: e => say(M, e, masterHello(), 380)}]);
+  return {wide:true, html:'<div class="card-t">#99 · ' + E.fmt(b.start) + ' · ' + esc(postName(b.post)) + ' · ' + st + '</div>' + esc(E.label(CFG, b.vehicle, b.radius, b.job)) + ' · 👤 ' + CLIENT.name + ' ' + CLIENT.phone +
+    '<ul class="works">' + b.lines.map((l, i) => '<li><span>' + (i ? '+ ' : '') + esc(l.name) + '</span><b>' + money(l.price) + '</b></li>').join('') +
+    EXTRAS.map(x => '<li><span>' + mark[x.status] + ' ' + esc(x.name) + '</span><b>' + money(x.price) + '</b></li>').join('') +
+    '<li class="tot"><span>Итого</span><b>' + money(total()) + '</b></li></ul>', kb};
+}
+async function carCard(ep){
+  if (!meB()){ await say(M, ep, {html:'Клиент из демо ещё не записался. Запишитесь во вкладке «Клиент».', kb: masterKb()}, 450); return; }
+  await say(M, ep, carCardMsg(), 500);
+}
+async function extraMenu(ep){
+  const b = meB();
+  const kb = CFG.extras.map(x => { const [n, p] = E.extraPrice(CFG, x.id, b.vehicle, b.radius); return [{t: n + ' · ' + money(p), go: e => masterPropose(e, x.id, false)}]; });
+  kb.push([{t:'‹ Карточка', go: carCard}]);
+  await say(M, ep, {html:'➕ <b>Какую работу предложить?</b><br>Клиент получит цену и кнопки «Согласовать / Отказаться».', kb}, 480);
+}
+async function queueAdm(ep){
+  const kb = [[{t:'➖', go: e => { QUEUE = Math.max(0, QUEUE - 1); return queueAdm(e); }}, {t:'➕', go: e => { QUEUE = Math.min(20, QUEUE + 1); return queueAdm(e); }}, {t:'0', go: e => { QUEUE = 0; return queueAdm(e); }}],
+    [{t:'‹ Панель', go: e => say(M, e, masterHello(), 380)}]];
+  await say(M, ep, {html:'🚗 Живая очередь без записи: <b>' + QUEUE + '</b> (~' + E.walkinWait(CFG, QUEUE) + ' мин)<br><span class="muted">Клиенты видят это в боте и на сайте.</span>', kb}, 420);
+}
+function windowsTomorrow(){
+  const dur = E.duration(CFG, 'season', 'car');
+  return CFG.periods.map(p => [p, E.freeSlots(CFG, BS, dur, 1, null, p).slice(0, 3).map(s => s.t)]).filter(x => x[1].length);
+}
+function broadcastHtml(){
+  return '📣 <b>Сезон переобувки: свободные окна на завтра</b><br>' + windowsTomorrow().map(([p, ts]) => esc(p.name) + ': ' + ts.map(E.fmt).join(', ')).join('<br>') + '<br>Цена - до начала работ. Записаться: /start';
+}
+async function broadcast(ep){
+  const n = 2 + (SUB ? 1 : 0);
+  await say(M, ep, {wide:true, html: broadcastHtml() + '<div class="muted sm">Предпросмотр. Подписчиков: ' + n + ' (демо)</div>',
+    kb:[[{t:'📣 Отправить подписчикам (' + n + ')', go: async e => {
+      await say(M, e, {html:'📣 Отправлено: ' + n, kb: masterKb()}, 500);
+      if (SUB) pushClient({wide:true, html: broadcastHtml(), kb: menuKb()});
+    }}], [{t:'‹ Панель', go: e => say(M, e, masterHello(), 380)}]]}, 600);
+}
+
+/* ================= view switching, input ================= */
+function setView(v){
+  view = v;
+  $('#vClient').classList.toggle('on', v === 'client'); $('#vMaster').classList.toggle('on', v === 'master');
+  C.el.hidden = v !== 'client'; M.el.hidden = v !== 'master';
+  $('#ava').classList.toggle('m', v === 'master');
+  $('#hName').innerHTML = v === 'client' ? esc(CFG.business.name) : esc(CFG.business.name) + ' <span class="tag">мастер</span>';
+  $('#startbar').classList.toggle('show', v === 'client' && !C.started);
+  closeCmds();
+  if (v === 'master'){ mUnread = 0; $('#mBadge').classList.remove('show'); if (!M.started) act(M, masterStart, null); }
+  else { cUnread = 0; $('#cBadge').classList.remove('show'); }
+  setSub(); scrollDown(v === 'client' ? C : M);
+}
+$('#vClient').onclick = () => { stopAuto(); setView('client'); };
+$('#vMaster').onclick = () => { stopAuto(); setView('master'); };
+
+function introCard(){
+  const d = document.createElement('div'); d.className = 'intro';
+  d.innerHTML = '<div class="intro-art"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#1C1D20"/>' +
+    '<rect x="18" y="20" width="130" height="80" rx="10" fill="#242528"/><text x="30" y="42" fill="#80827F" font-family="Golos Text,sans-serif" font-size="9">КРОССОВЕР R18 · ПЕРЕОБУВКА</text>' +
+    '<text x="30" y="62" fill="#B7B8B4" font-family="Golos Text,sans-serif" font-size="10">4 колеса</text><text x="136" y="62" text-anchor="end" fill="#F2F1EA" font-family="JetBrains Mono,monospace" font-size="10">115</text>' +
+    '<text x="30" y="88" fill="#F2F1EA" font-family="Russo One,sans-serif" font-size="13">ИТОГО</text><text x="136" y="88" text-anchor="end" fill="#FFD21F" font-family="Russo One,sans-serif" font-size="13">115 BYN</text>' +
+    '<circle cx="222" cy="60" r="38" fill="#0E0F10" stroke="#2C2E31" stroke-width="10"/><circle cx="222" cy="60" r="14" fill="#FFD21F"/><circle cx="222" cy="60" r="5" fill="#151200"/></svg></div>' +
+    '<div><h3>Что умеет этот бот?</h3><p>Цена до начала работ, запись на пост 24/7, доп. работы - только с вашего согласия.</p><p class="credit">Демо: Дмитрий Гузерчук · <a href="https://guzerchuk.site" target="_blank" rel="noopener">guzerchuk.site</a></p></div>';
+  return d;
+}
+function resetClient(){
+  C.epoch++; hideTyping(C); C.el.innerHTML = '<div class="spacer"></div>'; C.started = false; lastSide.delete('client');
+  C.el.appendChild(introCard());
+  inputMode = null; cUnread = 0; $('#cBadge').classList.remove('show');
+  clock = START; ticks = 0; $('#sbTime').textContent = fmt(clock);
+  if (view === 'client') $('#startbar').classList.add('show');
+  setSub();
+}
+function resetMaster(){
+  M.epoch++; hideTyping(M); M.el.innerHTML = '<div class="spacer"></div>'; M.started = false; lastSide.delete('master');
+  mUnread = 0; $('#mBadge').classList.remove('show');
+  if (view === 'master') act(M, masterStart, null);
+}
+$('#restart').onclick = () => { stopAuto(); freshState(); resetClient(); resetMaster(); };
+function doStart(){ startClient(); act(C, greet, '/start'); }
+$('#startBtn').onclick = doStart;
+
+const COMMANDS = [
+  ['/start','главное меню', () => act(C, greet, '/start')],
+  ['/price','рассчитать цену', () => act(C, calcStart, '/price')],
+  ['/queue','очередь без записи', () => act(C, walkin, '/queue')],
+  ['/my','мои записи', () => act(C, myBookings, '/my')],
+];
+const MCOMMANDS = [
+  ['/admin','панель мастера', () => act(M, e => say(M, e, masterHello(), 380), '/admin')],
+  ['/today','посты на сегодня', () => act(M, today, '/today')],
+  ['/broadcast','окна на завтра', () => act(M, broadcast, '/broadcast')],
+];
+function closeCmds(){ $('#cmds').classList.remove('show'); }
+$('#menuBtn').onclick = e => {
+  e.stopPropagation();
+  const box = $('#cmds');
+  if (box.classList.contains('show')) return closeCmds();
+  box.innerHTML = '';
+  (view === 'client' ? COMMANDS : MCOMMANDS).forEach(([c, d, fn]) => {
+    const b = document.createElement('button'); b.innerHTML = '<code>' + c + '</code><span>' + d + '</span>';
+    b.onclick = () => { closeCmds(); stopAuto(); if (view === 'client' && !C.started) startClient(); fn(); };
+    box.appendChild(b);
+  });
+  box.classList.add('show');
+};
+document.addEventListener('click', e => { if (!e.target.closest('#cmds')) closeCmds(); });
+
+function syncSend(){ $('#sendBtn').classList.toggle('on', $('#inp').value.trim().length > 0); }
+$('#inp').addEventListener('input', syncSend);
+function submit(){
+  const v = $('#inp').value.trim(); if (!v) return;
+  $('#inp').value = ''; syncSend();
+  if (view === 'master'){
+    const mc = MCOMMANDS.find(c => c[0] === v.toLowerCase()); if (mc){ mc[2](); return; }
+    act(M, async ep => { await say(M, ep, {html:'Используйте кнопки панели.', kb: masterKb()}, 450); }, v); return;
+  }
+  if (!C.started) startClient();
+  const cmd = COMMANDS.find(c => c[0] === v.toLowerCase());
+  if (cmd){ cmd[2](); return; }
+  onClientText(v);
+}
+$('#form').addEventListener('submit', e => { e.preventDefault(); submit(); });
+$('#sendBtn').onclick = submit;
+
+/* ================= autoplay ================= */
+let auto = {on:false, tok:0};
+const autoBtn = $('#play');
+function setAutoBtn(){
+  autoBtn.classList.toggle('stop', auto.on);
+  autoBtn.innerHTML = auto.on
+    ? '<svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="currentColor"/></svg><span class="long">Остановить</span><span class="short">Стоп</span>'
+    : '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span class="long">Смотреть сценарий</span><span class="short">Сценарий</span>';
+}
+function stopAuto(){ if (!auto.on) return; auto.on = false; auto.tok++; setAutoBtn(); }
+autoBtn.onclick = () => auto.on ? stopAuto() : runAuto();
+$('#screen').addEventListener('pointerdown', e => { if (e.isTrusted && auto.on) stopAuto(); }, true);
+function aw(tok, ms){ return new Promise((res, rej) => setTimeout(() => (auto.tok === tok ? res() : rej(new Cancel())), ms)); }
+async function waitBtn(tok, label, chat, timeout){
+  chat = chat || C;
+  const t0 = Date.now();
+  for (;;){
+    const bs = [...chat.el.querySelectorAll('.kb:not(.done) button')].filter(b => (b.dataset.label || '').startsWith(label));
+    if (bs.length && !chat.typing) return bs[bs.length - 1];
+    if (Date.now() - t0 > (timeout || 30000)) throw new Cancel();
+    await aw(tok, 150);
+  }
+}
+async function tap(tok, btn, pause, chat){
+  reveal(chat || C, btn);
+  await aw(tok, pause || 900);
+  btn.classList.add('tap'); await aw(tok, 360); btn.classList.remove('tap');
+  btn.click();
+}
+async function runAuto(){
+  auto.on = true; const tok = ++auto.tok; setAutoBtn();
+  try {
+    freshState();
+    if (view !== 'client') setView('client');
+    resetClient(); resetMaster();
+    await aw(tok, 700);
+    $('#startBtn').classList.add('tap'); await aw(tok, 300); doStart();
+    await tap(tok, await waitBtn(tok, '🚗 Без записи сейчас'), 1300);
+    await tap(tok, await waitBtn(tok, '🗓 Записаться'), 1800);
+    await tap(tok, await waitBtn(tok, '🚙 Кроссовер'), 1300);
+    await tap(tok, await waitBtn(tok, 'R18'), 1000);
+    await tap(tok, await waitBtn(tok, 'Переобувка'), 1000);
+    await tap(tok, await waitBtn(tok, 'Готово →'), 1200);
+    await tap(tok, await waitBtn(tok, '🗓 Записаться за'), 2600);
+    await tap(tok, await waitBtn(tok, 'Сегодня'), 900);
+    await tap(tok, await waitBtn(tok, 'Вечер'), 900);
+    await tap(tok, await waitBtn(tok, '20:30'), 1200);
+    await tap(tok, await waitBtn(tok, '✅ Записаться'), 1200);
+    await tap(tok, await waitBtn(tok, '📞 Отправить номер'), 900);
+    await tap(tok, await waitBtn(tok, '⏩ Демо: напоминание'), 2200);
+    await tap(tok, await waitBtn(tok, '🚗 Еду'), 1700);
+    await tap(tok, await waitBtn(tok, '⏩ Демо: машина на посту'), 1200);
+    await aw(tok, 1500);
+    setView('master');
+    await tap(tok, await waitBtn(tok, '➕ Предложить доп. работу', M), 1500, M);
+    await tap(tok, await waitBtn(tok, 'Ремонт прокола', M), 1300, M);
+    await aw(tok, 1600);
+    setView('client');
+    await tap(tok, await waitBtn(tok, '✅ Согласовать'), 2200);
+    await aw(tok, 1300);
+    setView('master');
+    await tap(tok, await waitBtn(tok, '✅ Готово', M), 1800, M);
+    await aw(tok, 1200);
+    setView('client');
+    await waitBtn(tok, '⭐ Оценить в Google');
+    await aw(tok, 2500);
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+  if (auto.tok === tok){ auto.on = false; setAutoBtn(); }
+}
+
+/* ================= boot ================= */
+fetch('../data/prices.json').then(r => { if (!r.ok) throw new Error('prices'); return r.json(); })
+  .then(cfg => {
+    CFG = cfg;
+    freshState();
+    resetClient();
+    M.el.innerHTML = '<div class="spacer"></div>';
+    setView(/[?&]view=master\b/.test(location.search) ? 'master' : 'client');
+    if (/[?&]auto\b/.test(location.search)) setTimeout(runAuto, 400);
+  })
+  .catch(err => { console.error(err); $('#logClient').innerHTML = '<div class="pill">Не удалось загрузить данные демо</div>'; });
+})();
+</script>
+</body>
+</html>

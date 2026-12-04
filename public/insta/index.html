@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Директ · демо автоответа</title>
+<meta name="description" content="Демо-концепт автоматизации директа: автоответ 24/7, прайс, запись в чате, фото работ, ответы на сторис и комментарии, заявки мастеру.">
+<link rel="stylesheet" href="../tokens.css">
+<script src="./brand.js"></script>
+<style>
+:root{
+  --in:#24272B;
+  --head:#101114;
+  --tint:color-mix(in srgb,var(--accent) 14%,transparent);
+  --tint2:color-mix(in srgb,var(--accent) 45%,transparent);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:400 15px/1.4 var(--font);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+svg{display:block}
+
+/* ---------- ribbon + toolbar ---------- */
+.ribbon{flex:none;display:flex;align-items:center;justify-content:center;gap:4px 14px;flex-wrap:wrap;padding:7px var(--pad);
+  background:color-mix(in srgb,var(--accent) 7%,var(--bg));border-bottom:1px solid color-mix(in srgb,var(--accent) 16%,var(--bg));
+  font-size:12.5px;color:color-mix(in srgb,var(--accent) 35%,var(--text));text-align:center}
+.ribbon a{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+.ribbon a:hover{text-decoration:underline}
+.toolbar{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px var(--pad)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--text2);
+  font:600 13px/1 var(--font);cursor:pointer;white-space:nowrap;display:flex;align-items:center}
+.seg button.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.badge{display:none;margin-left:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;
+  background:var(--accent);color:var(--accent-ink);font:700 10px/16px var(--font);text-align:center}
+.badge.show{display:inline-block}
+.play{height:40px;padding:0 16px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);
+  font:700 13.5px/1 var(--font);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.play svg{width:12px;height:12px}
+.play.stop{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.play .short{display:none}
+
+/* ---------- stage ---------- */
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:56px;padding:4px 24px 24px}
+.aside{width:330px;flex:none;align-self:center}
+.aside .kicker{font:600 11px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.aside h1{font:600 22px/1.25 var(--font-head);margin:0 0 14px;letter-spacing:-.01em}
+.aside p{color:var(--text2);margin:0 0 18px;font-size:14.5px}
+.aside ol{margin:0 0 20px;padding:0;list-style:none;counter-reset:s}
+.aside li{counter-increment:s;position:relative;padding:0 0 12px 34px;color:var(--text2);font-size:14px}
+.aside li b{color:var(--text);font-weight:600}
+.aside li::before{content:counter(s);position:absolute;left:0;top:-1px;width:22px;height:22px;border-radius:7px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--accent);font:600 11px/21px var(--font-head);text-align:center}
+.aside .hint{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+
+.phone{position:relative;width:400px;height:min(820px,calc(100dvh - 150px));min-height:620px;flex:none;
+  border-radius:46px;background:#050506;padding:10px;border:1px solid #2A2D32}
+.screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;overflow:clip;background:var(--bg);
+  display:flex;flex-direction:column;isolation:isolate}
+.sbar{flex:none;height:34px;display:flex;align-items:center;justify-content:space-between;padding:4px 28px 0 32px;
+  font:600 13.5px/1 var(--font);background:var(--head)}
+.sbar .ic{display:flex;gap:6px;align-items:center}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.pane[hidden]{display:none}
+
+/* ---------- header ---------- */
+.head{flex:none;height:58px;display:flex;align-items:center;gap:10px;padding:0 6px 0 4px;background:var(--head);border-bottom:1px solid var(--line);z-index:3}
+.icon-btn{width:40px;height:40px;border:0;background:transparent;border-radius:20px;display:grid;place-items:center;cursor:pointer;color:var(--text);flex:none;text-decoration:none}
+.icon-btn:hover{background:rgba(255,255,255,.06)}
+.icon-btn svg{width:23px;height:23px}
+.ava{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--surface2);
+  color:var(--accent);font:700 11.5px/1 var(--font-head);letter-spacing:-.02em;outline:2px solid var(--accent);outline-offset:2px;margin:0 4px}
+.ava.plain{outline:0;margin:0}
+.ava.cl{background:#2A2F36;color:var(--text);outline:0}
+.who{flex:1;min-width:0}
+.who .n{font:600 14px/1.2 var(--font-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .s{font-size:12.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.who .s i{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.who .s.typing{color:var(--accent)}
+.who .s.typing i{display:none}
+
+/* ---------- thread ---------- */
+.chats{flex:1;min-height:0;position:relative}
+.log{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:4px 12px 14px;display:flex;flex-direction:column;
+  scrollbar-width:thin;scrollbar-color:#2A2D32 transparent}
+.prof{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 8px 16px}
+.prof .ava{width:84px;height:84px;font-size:23px;outline-width:3px;outline-offset:4px;margin-bottom:14px}
+.prof h2{margin:0;font:600 17px/1.25 var(--font-head)}
+.prof .h{color:var(--muted);font-size:13px;margin-top:4px}
+.prof .m{color:var(--text2);font-size:13px;margin-top:6px}
+.prof .vp{margin-top:12px;height:32px;padding:0 14px;border-radius:9px;border:0;background:var(--surface2);color:var(--text);font:600 13px/1 var(--font);cursor:default}
+.try{margin:2px 4px 6px;border:1px dashed #33373D;border-radius:16px;padding:10px 6px 6px}
+.try .tt{font:600 10.5px/1 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:2px 8px 8px}
+.try button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 8px;border:0;background:transparent;border-radius:11px;cursor:pointer;text-align:left}
+.try button:hover{background:rgba(255,255,255,.04)}
+.try .ib{width:32px;height:32px;border-radius:10px;background:var(--tint);color:var(--accent);display:grid;place-items:center;flex:none}
+.try .ib svg{width:17px;height:17px}
+.try b{display:block;font-weight:600;font-size:14px}
+.try small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.try .chev{margin-left:auto;color:var(--muted);width:16px;height:16px;flex:none}
+
+.sep{align-self:center;margin:16px 0 6px;font:600 11.5px/1 var(--font);color:var(--muted);letter-spacing:.02em}
+.sys{align-self:center;margin:12px 4px 4px;max-width:92%;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+  color:var(--text2);font-size:12.5px;line-height:1.35;text-align:center;animation:pop .22s ease-out}
+.sys b{color:var(--text);font-weight:600}
+.sys svg{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:4px;color:var(--accent)}
+
+.row{display:flex;align-items:flex-end;gap:8px;margin-top:2px;max-width:84%;animation:pop .22s ease-out}
+.row.in{align-self:flex-start}
+.row.out{align-self:flex-end;flex-direction:row-reverse}
+.row.gap{margin-top:12px}
+.row.wide{width:84%}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row .mini{width:28px;height:28px;font-size:9.5px;outline:0;margin:0 0 1px}
+.row.in.has-next .mini{visibility:hidden}
+.col{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1}
+.row.out .col{align-items:flex-end}
+.from{font-size:11.5px;color:var(--muted);margin:0 0 4px 12px}
+.from b{color:var(--text2);font-weight:600}
+.bub{padding:9px 13px;border-radius:20px;background:var(--in);font-size:14.6px;line-height:1.42;overflow-wrap:anywhere;max-width:100%}
+.bub p{margin:0}.bub p+p{margin-top:7px}
+.bub b{font-weight:700}
+.bub .muted{color:var(--muted)}
+.out .bub{background:var(--accent);color:var(--accent-ink)}
+.in.has-next .bub{border-bottom-left-radius:6px}
+.in.cont .bub{border-top-left-radius:6px}
+.out.has-next .bub{border-bottom-right-radius:6px}
+.out.cont .bub{border-top-right-radius:6px}
+.bub.card{width:100%;padding:12px 14px;border-radius:18px}
+.bub.card .ct{font:600 13px/1.3 var(--font-head);margin:0 0 8px}
+.bub.card .ft{font-size:12px;color:var(--muted);margin-top:8px}
+.note{display:flex;align-items:center;gap:4px;margin:5px 0 0 6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.note svg{width:12px;height:12px;color:var(--accent)}
+.note b{color:var(--text2);font-weight:600}
+
+/* price table */
+.pt{width:100%;border-collapse:collapse;font-size:13.2px}
+.pt th{font:600 10.5px/1 var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:right;padding:0 0 7px 6px;white-space:nowrap}
+.pt th:first-child{text-align:left;padding-left:0}
+.pt td{padding:7px 0 7px 6px;border-top:1px solid rgba(255,255,255,.06);text-align:right;font-weight:600;white-space:nowrap}
+.pt td:first-child{text-align:left;padding-left:0;font-weight:500;white-space:normal;color:var(--text2)}
+.pt tr.hl td{color:var(--accent)}
+.pt tr.hl td:first-child{color:var(--text);font-weight:600}
+.pt th.hc{color:var(--accent)}
+.pt td.hc{background:var(--tint);border-radius:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13.8px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;text-align:right;font-weight:600}
+/* buttons under a card (template buttons) */
+.qb{display:flex;flex-direction:column;margin:12px -14px -12px}
+.qb a,.qb button{height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;
+  color:var(--accent);font:600 14px/1 var(--font);text-decoration:none;cursor:pointer}
+.qb a:hover,.qb button:hover{background:rgba(255,255,255,.03)}
+.qb svg{width:13px;height:13px}
+.map{position:relative;height:120px;border-radius:12px;overflow:hidden;background:#17191C;margin:0 0 10px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map .pin{position:absolute;left:58%;top:46%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.map .pin span{background:var(--accent);color:var(--accent-ink);font:700 10.5px/1 var(--font);padding:6px 8px;border-radius:8px;white-space:nowrap}
+.map .pin i{width:2px;height:10px;background:var(--accent)}
+.map .pin b{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:-2px}
+
+/* carousel */
+.car{width:250px;max-width:100%;border-radius:18px;overflow:hidden;background:var(--in);position:relative}
+.car .trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.car .trk::-webkit-scrollbar{display:none}
+.car .sl{flex:none;width:100%;aspect-ratio:4/5;scroll-snap-align:start;position:relative;background:#1B1D20}
+.car .sl img{width:100%;height:100%;object-fit:cover;display:block}
+.car .tg{position:absolute;left:10px;top:10px;padding:5px 8px;border-radius:7px;background:rgba(10,11,13,.72);color:#fff;font:700 10.5px/1 var(--font);letter-spacing:.06em}
+.car .tg.a{background:var(--accent);color:var(--accent-ink)}
+.car .cnt{position:absolute;right:10px;top:10px;padding:5px 8px;border-radius:10px;background:rgba(10,11,13,.65);color:#fff;font:600 11px/1 var(--font)}
+.car .ar{position:absolute;top:calc(50% - 30px);width:30px;height:30px;border-radius:50%;border:0;background:rgba(243,242,238,.88);color:#111;display:grid;place-items:center;cursor:pointer}
+.car .ar svg{width:14px;height:14px}
+.car .ar.p{left:8px}.car .ar.n{right:8px}
+.car .ar[hidden]{display:none}
+.car .cp{padding:9px 12px 4px;font-size:13px;color:var(--text2);min-height:36px}
+.car .dots{display:flex;justify-content:center;gap:5px;padding:4px 0 10px}
+.car .dots i{width:6px;height:6px;border-radius:50%;background:#4A4E55}
+.car .dots i.on{background:var(--accent)}
+
+/* story reply */
+.sr{display:flex;flex-direction:column;align-items:flex-end}
+.sr .lb{font-size:11.5px;color:var(--muted);margin:0 6px 5px 0}
+.sr .th{position:relative;width:104px;height:176px;border-radius:14px;overflow:hidden;background:#1B1D20;margin-bottom:4px;border:1px solid var(--line)}
+.sr .th img{width:100%;height:100%;object-fit:cover}
+.sr .th::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 30%,transparent 55%,rgba(0,0,0,.75))}
+.sr .th span{position:absolute;left:8px;right:8px;bottom:8px;z-index:1;color:#fff;font:700 10.5px/1.25 var(--font)}
+.sr .th .who2{position:absolute;left:7px;top:7px;z-index:1;display:flex;align-items:center;gap:5px;font:600 9.5px/1 var(--font);color:#fff}
+.sr .th .who2 em{width:16px;height:16px;border-radius:50%;background:var(--surface2);color:var(--accent);font:700 6.5px/16px var(--font-head);font-style:normal;text-align:center;outline:1.5px solid var(--accent)}
+
+/* typing */
+.typing .bub{display:flex;gap:4px;padding:13px 14px}
+.typing .bub i{width:7px;height:7px;border-radius:50%;background:#8B9097;animation:blink 1.1s infinite}
+.typing .bub i:nth-child(2){animation-delay:.18s}.typing .bub i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+
+/* ---------- bottom ---------- */
+.chips{flex:none;display:none;gap:8px;padding:8px 12px 2px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.show{display:flex}
+.chips button{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--tint2);background:transparent;color:var(--text);
+  font:600 13.5px/1 var(--font);cursor:pointer;white-space:nowrap;transition:background .15s}
+.chips button:hover{background:var(--tint)}
+.chips button.tap,.try button.tap,.qb .tap,.lead .acts button.tap{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.bar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px 12px}
+.field{flex:1;min-width:0;height:46px;border-radius:23px;background:var(--surface2);display:flex;align-items:center;padding:0 6px;gap:8px}
+.plus{width:34px;height:34px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.plus svg{width:18px;height:18px}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:500 14.5px/1 var(--font)}
+.field input::placeholder{color:#6F747B}
+.send{height:34px;padding:0 10px;border:0;background:transparent;color:#6F747B;font:700 14px/1 var(--font);cursor:pointer;flex:none;border-radius:17px}
+.send.on{color:var(--accent)}
+.send.tap{background:var(--tint)}
+
+/* sheet */
+.sheet-bg{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.5);display:none}
+.sheet-bg.show{display:block;animation:fade .15s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:16;background:#17191C;border-radius:20px 20px 0 0;padding:8px 10px 14px;
+  transform:translateY(105%);transition:transform .25s ease,visibility 0s .25s;visibility:hidden}
+.sheet.show{transform:none;visibility:visible;transition:transform .25s ease}
+.sheet.try{border:0;margin:0}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:#3A3E44;margin:0 auto 10px}
+.sheet .tt{font:600 10.5px/1 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:4px 10px 10px}
+
+/* post overlay */
+.post{position:absolute;inset:0;z-index:12;background:var(--bg);display:none;flex-direction:column}
+.post.show{display:flex;animation:slide .22s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.post .scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.post .ph{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.post .ph .ava{width:32px;height:32px;font-size:10px}
+.post .ph b{display:block;font-size:13.5px;font-weight:700}
+.post .ph small{display:block;font-size:12px;color:var(--muted)}
+.post .img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#1B1D20}
+.post .acts{display:flex;gap:14px;padding:10px 12px 6px;color:var(--text)}
+.post .acts svg{width:24px;height:24px}
+.post .acts .sv{margin-left:auto}
+.post .likes{padding:0 12px;font-size:13.5px;font-weight:700}
+.post .capt{padding:4px 12px 0;font-size:13.5px;line-height:1.4}
+.post .cm{padding:8px 12px 0;font-size:13.5px;line-height:1.4;animation:pop .22s ease-out}
+.post .cm b{font-weight:700;margin-right:4px}
+.post .cm.rep{padding-left:40px}
+.post .cm .by{display:inline-block;font:700 9.5px/1 var(--font);padding:3px 5px;border-radius:5px;background:var(--tint);color:var(--accent);margin-left:6px;vertical-align:1px}
+.post .cm small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.post .cbar{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.post .cbar .ava{width:30px;height:30px;font-size:11px}
+.post .cbar input{flex:1;min-width:0;height:40px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--text);padding:0 14px;font:500 14px/1 var(--font);outline:0}
+.post .cbar button{border:0;background:transparent;color:var(--accent);font:700 14px/1 var(--font);cursor:pointer;height:36px;padding:0 6px;border-radius:10px}
+.post .cbar button:disabled{color:var(--muted);cursor:default}
+.post .cbar button.tap{background:var(--tint)}
+
+/* ---------- master: leads ---------- */
+.leads{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 20px;scrollbar-width:thin;scrollbar-color:#2A2D32 transparent}
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:end}
+.sum .l{font-size:12.5px;color:var(--text2)}
+.sum .big{font:600 36px/1 var(--font-head);color:var(--accent);letter-spacing:-.02em;margin-top:8px}
+.sum ul{list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--text2);display:grid;gap:5px;text-align:right}
+.sum ul b{color:var(--text);font-weight:700}
+.sum .f{grid-column:1/-1;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.sum .f svg{width:13px;height:13px;color:var(--accent);flex:none}
+.lh{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 2px;font:600 10.5px/1 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lead{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px;margin-top:10px}
+.lead.fresh{border-color:var(--accent);animation:pop .3s ease-out}
+.lead .top{display:flex;align-items:center;gap:10px}
+.lead .top .ava{width:38px;height:38px;font-size:13px}
+.lead .nm{flex:1;min-width:0}
+.lead .nm b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead .nm small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead .tm{font-size:12px;color:var(--muted);align-self:flex-start}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;font:600 11.5px/1 var(--font);border:1px solid var(--line);color:var(--text2)}
+.tag svg{width:12px;height:12px}
+.st-new{background:var(--tint);border-color:var(--tint2);color:var(--accent)}
+.st-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:color-mix(in srgb,var(--ok) 40%,transparent);color:var(--ok)}
+.st-no{background:color-mix(in srgb,var(--danger) 12%,transparent);border-color:color-mix(in srgb,var(--danger) 35%,transparent);color:var(--danger)}
+.lead .q{display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:11px;background:var(--surface2);font-size:13px;color:var(--text2)}
+.lead .q img{width:28px;height:46px;border-radius:6px;object-fit:cover;flex:none}
+.lead .q small{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.lead .q span{color:var(--text)}
+.lead .kv{margin-top:10px;font-size:13.3px}
+.lead .nt{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.lead .acts{display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px;margin-top:12px}
+.lead .acts a,.lead .acts button{height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);font:600 13px/1 var(--font);
+  display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;padding:0 10px}
+.lead .acts .ok{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.lead .acts svg{width:15px;height:15px}
+.lead .acts [aria-disabled="true"]{opacity:.4;pointer-events:none}
+.lead .done{margin-top:12px;font-size:12.5px;color:var(--text2);display:flex;gap:6px;align-items:center}
+.lead .done svg{width:14px;height:14px;color:var(--ok)}
+.lead .done.no svg{color:var(--danger)}
+
+/* toast */
+.toast{position:absolute;left:12px;right:12px;bottom:18px;z-index:30;background:#1F2226;border:1px solid #30343A;border-radius:12px;padding:11px 14px;
+  font-size:13.3px;display:flex;gap:10px;align-items:center;transform:translateY(16px);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast svg{width:16px;height:16px;color:var(--ok);flex:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:999px){.aside{display:none}}
+@media (max-width:520px){
+  .ribbon{font-size:11.5px;gap:3px 10px;padding:6px 12px}
+  .toolbar{padding:8px 10px;gap:8px;justify-content:space-between}
+  .seg button{padding:0 10px;font-size:12.5px}
+  .play{padding:0 12px;height:38px}
+  .play .long{display:none}.play .short{display:inline}
+  .stage{padding:0;gap:0;align-items:stretch}
+  .phone{width:100%;height:auto;min-height:0;border-radius:0;padding:0;border:0;background:none}
+  .screen{border-radius:0}
+  .sbar{display:none}
+}
+@media (max-width:360px){.seg button{padding:0 8px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html.noanim *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+
+<div class="ribbon">
+  <span id="ribbonText">Демо-концепт автоматизации директа</span>
+  <a id="backLink" href="../">← к предложению</a>
+  <a href="https://guzerchuk.site" target="_blank" rel="noopener">Дмитрий Гузерчук · guzerchuk.site</a>
+</div>
+
+<div class="toolbar">
+  <div class="seg" role="tablist">
+    <button id="vClient" class="on" role="tab">Клиент<span class="badge" id="cBadge"></span></button>
+    <button id="vMaster" role="tab">Мастер (заявки)<span class="badge" id="mBadge"></span></button>
+  </div>
+  <button class="play" id="play"></button>
+</div>
+
+<main class="stage">
+  <section class="aside">
+    <div class="kicker">Как работает автоответ в директе</div>
+    <h1>Написали ночью, а к утру клиент уже записан</h1>
+    <p id="asideLead"></p>
+    <ol>
+      <li><b>Сообщение в директ</b>, ответ на историю или «цена?» под постом</li>
+      <li><b>Ответ за 3 секунды</b> в любое время: прайс по классу машины, фото работ, адрес</li>
+      <li><b>Запись прямо в переписке</b>: услуга, кузов, день, время, телефон</li>
+      <li><b>Заявка сразу у мастера</b>: подтвердить в одно касание, клиенту уходит ответ</li>
+    </ol>
+    <div class="hint">Пишите в поле ввода, как обычный клиент, или нажимайте подсказки. Кнопка «+» внизу: ответ на историю и комментарий под постом. Вкладка «Мастер (заявки)» показывает, что студия увидит утром.</div>
+  </section>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="sbar"><span id="sbTime">23:47</span><span class="ic">
+        <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#F3F2EE"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#F3F2EE"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#F3F2EE"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#F3F2EE"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="#8B8F96"/><rect x="2" y="2" width="11" height="8" rx="2" fill="#F3F2EE"/><rect x="22.6" y="4" width="1.6" height="4" rx=".8" fill="#8B8F96"/></svg>
+      </span></div>
+
+      <!-- client: direct thread -->
+      <div class="pane" id="paneClient">
+        <div class="head">
+          <button class="icon-btn" aria-label="Назад" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="ava" id="hAva"></div>
+          <div class="who"><div class="n" id="hName"></div><div class="s" id="hSub"><i></i><span>в сети · отвечает сразу</span></div></div>
+          <a class="icon-btn" id="hCall" aria-label="Позвонить"><svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4.5-2 1.3a10 10 0 0 0 6.2 6.2l1.3-2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></a>
+          <button class="icon-btn" id="restart" title="Начать переписку заново" aria-label="Начать заново"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="chats"><div class="log" id="log"></div></div>
+        <div class="chips" id="chips"></div>
+        <div class="bar">
+          <form class="field" id="form" autocomplete="off">
+            <button type="button" class="plus" id="plus" aria-label="Демо-действия" title="Ответ на историю, комментарий под постом"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+            <input id="inp" placeholder="Сообщение…" enterkeyhint="send">
+            <button type="submit" class="send" id="sendBtn">Отправить</button>
+          </form>
+        </div>
+
+        <div class="sheet-bg" id="sheetBg"></div>
+        <div class="sheet try" id="sheet">
+          <div class="grab"></div>
+          <div class="tt">Демо: другие точки входа</div>
+          <div id="sheetList"></div>
+        </div>
+
+        <div class="post" id="post">
+          <div class="head">
+            <button class="icon-btn" id="postBack" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="who"><div class="n">Публикация</div><div class="s" id="postSub"></div></div>
+          </div>
+          <div class="scroll" id="postScroll">
+            <div class="ph"><div class="ava" id="postAva"></div><div><b id="postHandle"></b><small id="postCity"></small></div></div>
+            <img class="img" id="postImg" alt="">
+            <div class="acts">
+              <svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M21 3.5L10.5 13.5M21 3.5l-6.5 17-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <svg class="sv" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.5-6 4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="likes" id="postLikes"></div>
+            <div class="capt" id="postCapt"></div>
+            <div id="postComments"></div>
+            <div style="height:14px"></div>
+          </div>
+          <div class="cbar"><div class="ava cl" id="postMe"></div><input id="postInp" aria-label="Комментарий"><button id="postSend">Опубликовать</button></div>
+        </div>
+      </div>
+
+      <!-- master: leads -->
+      <div class="pane" id="paneMaster" hidden>
+        <div class="head">
+          <div class="ava plain" id="mAva" style="margin-left:8px"></div>
+          <div class="who"><div class="n">Заявки из директа</div><div class="s"><i></i><span id="mSub">автоответ включён · 24/7</span></div></div>
+        </div>
+        <div class="leads" id="leads"></div>
+      </div>
+
+      <div class="toast" id="toast"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+'use strict';
+const B = window.BRAND;
+if (!B){ document.body.innerHTML = '<p style="padding:24px;color:#fff">brand.js не загружен</p>'; return; }
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const Q = new URLSearchParams(location.search);
+if (Q.has('noanim')) document.documentElement.classList.add('noanim');
+class Cancel extends Error {}
+
+const ICO = {
+  bolt:'<svg viewBox="0 0 16 16"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" fill="currentColor"/></svg>',
+  ext:'<svg viewBox="0 0 12 12"><path d="M4 1.5h6.5V8M10.5 1.5L2 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  chat:'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  story:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3.2 2.2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  comment:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10h8M8 14h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  chev:'<svg class="chev" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  reset:'<svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  phone:'<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4.5-2 1.3a10 10 0 0 0 6.2 6.2l1.3-2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  check:'<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  x:'<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  left:'<svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  right:'<svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const SRC = {
+  direct:{t:'директ', i:ICO.chat},
+  story:{t:'сторис', i:ICO.story},
+  comment:{t:'комментарий', i:ICO.comment}
+};
+const STATUS = {new:['Новая','st-new'], ok:['Подтверждена','st-ok'], no:['Отказ','st-no']};
+const svcById = id => B.services.find(s => s.id === id);
+/* niche texts: defaults fit a car wash; brand.js can override any of them via B.text */
+const TX = Object.assign({
+  priceAll:'Вот основные цены по классу машины 👇', priceDepends:', зависит от кузова', priceBook:'Записать вас? Свободные окна есть уже завтра.',
+  hoursWho:'Студия работает ', photosChip:'Фото работ', photosIntro:'Вот несколько наших работ 👇 Листайте карточки.',
+  photosOutro:'Больше работ в профиле. Перед выдачей присылаем такой же фотоотчёт по вашей машине.',
+  bookAsk:'Давайте запишу 👌 Что нужно сделать с машиной?', clsAsk:'Какой у вас кузов? От этого зависит цена.', clsLabel:'Кузов',
+  btnSite:'Онлайн-запись на сайте', btnBot:'Фотоотчёт в Telegram-боте',
+  afterBook:'Подключите Telegram-бота по кнопке выше: пришлём напоминание накануне и фотоотчёт «до/после» перед выдачей машины.',
+  commentAsk:'Какой у вас кузов? Подскажу точную цену и свободное время.', leadsTitle:'Заявок за ночь',
+  onDuty:B.hours.open + ':00 — мастер на месте', confirmHello:', доброе утро!',
+  asideH1:null, asideLead:null, asideList:null, asideHint:null, pricePrefix:'', clsLower:true
+}, B.text || {});
+const clsName = i => TX.clsLower ? B.classes[i].t.toLowerCase() : B.classes[i].t;
+const cur = B.currency;
+const ME = B.demo.client;
+
+/* ---------- brand into the shell ---------- */
+document.title = B.name + ' · директ · демо автоответа';
+$('#ribbonText').textContent = 'Демо-концепт автоматизации директа · не официальный аккаунт ' + B.name;
+$('#backLink').href = B.links.back;
+$('#hAva').textContent = B.initials; $('#mAva').textContent = B.initials;
+$('#hName').textContent = B.handle;
+$('#hCall').href = 'tel:' + B.phoneTel;
+$('#asideLead').textContent = TX.asideLead || 'Большинство сообщений в директ ' + B.name + ' одинаковые: сколько стоит, когда свободно, где находитесь. Бот отвечает на них за секунды в любое время суток, записывает клиента в переписке и передаёт мастеру готовую заявку.';
+
+/* ---------- clock (demo night) ---------- */
+let T = 0;
+const parseHM = s => { const [h, m] = s.split(':').map(Number); return h*3600 + m*60; };
+const fmt = t => { const m = Math.floor(t/60) % 1440; return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); };
+function tick(s){ T = (T + s) % 86400; $('#sbTime').textContent = fmt(T); }
+const isNight = () => { const h = Math.floor(T/3600); return h >= B.hours.close || h < B.hours.open; };
+if (TX.asideH1) document.querySelector('.aside h1').textContent = TX.asideH1;
+if (TX.asideList) document.querySelector('.aside ol').innerHTML = TX.asideList;
+if (TX.asideHint) document.querySelector('.aside .hint').textContent = TX.asideHint;
+
+/* days for booking */
+const DOW = ['вс','пн','вт','ср','чт','пт','сб'], MON = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+function day(i){
+  const d0 = new Date(), d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i);
+  const base = DOW[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()];
+  return {i, full:base, chip:(i === 1 ? 'Завтра, ' : i === 2 ? 'Послезавтра, ' : '') + (i <= 2 ? DOW[d.getDay()] + ' ' + d.getDate() : base), seed:d.getDate(), dow:DOW[d.getDay()]};
+}
+
+/* ================= thread ================= */
+const log = $('#log');
+const S = {epoch:0, typing:null, lastSide:null, lastRow:null, lastSep:-1, note:false, greeted:false};
+let expect = null, bk = {}, lastSvc = null, lastCls = null, live = null;
+let view = 'client';
+
+function scrollDown(){ log.scrollTop = log.scrollHeight; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); }
+function sleep(ep, ms){ return new Promise((res, rej) => setTimeout(() => (S.epoch === ep ? res() : rej(new Cancel())), ms)); }
+function setSub(){
+  const s = $('#hSub');
+  if (S.typing){ s.classList.add('typing'); s.querySelector('span').textContent = 'печатает…'; }
+  else { s.classList.remove('typing'); s.querySelector('span').textContent = 'в сети · отвечает сразу'; }
+}
+function breakGroup(){ S.lastSide = null; S.lastRow = null; }
+function sep(label){ log.appendChild(el('div', 'sep', esc(label))); breakGroup(); }
+function maybeSep(){ if (S.lastSep < 0 || (T - S.lastSep + 86400) % 86400 >= 900){ sep(fmt(T)); S.lastSep = T; } }
+function sys(html){ const d = el('div', 'sys', html); log.appendChild(d); breakGroup(); scrollDown(); return d; }
+
+function addRow(side, inner, o){
+  o = o || {};
+  const row = el('div', 'row ' + side + (o.wide ? ' wide' : ''));
+  if (S.lastSide === side && S.lastRow && !o.from){ row.classList.add('cont'); S.lastRow.classList.add('has-next'); }
+  else row.classList.add('gap');
+  if (side === 'in'){ const m = el('div', 'ava mini', esc(B.initials)); row.appendChild(m); }
+  const col = el('div', 'col');
+  if (o.from) col.appendChild(el('div', 'from', o.from));
+  col.appendChild(inner);
+  row.appendChild(col);
+  log.appendChild(row);
+  S.lastSide = side; S.lastRow = row;
+  scrollDown();
+  return row;
+}
+function showTyping(){
+  if (S.typing) return;
+  const row = el('div', 'row in gap typing');
+  row.appendChild(el('div', 'ava mini', esc(B.initials)));
+  row.appendChild(el('div', 'bub', '<i></i><i></i><i></i>'));
+  log.appendChild(row); S.typing = row; setSub(); scrollDown();
+}
+function hideTyping(){ if (S.typing){ S.typing.remove(); S.typing = null; setSub(); } }
+
+/* bot message: {html, card, node, wide, buttons:[{t,href}], quick:[...], from} */
+function renderIn(m){
+  let inner;
+  if (m.node && !m.html) inner = m.node;
+  else {
+    inner = el('div', 'bub' + (m.card ? ' card' : ''), m.html || '');
+    if (m.node) inner.insertBefore(m.node, inner.firstChild);
+    if (m.buttons){
+      const qb = el('div', 'qb');
+      m.buttons.forEach(b => {
+        const a = el('a', '', esc(b.t) + (b.ext ? ICO.ext : ''));
+        a.href = b.href; if (b.ext){ a.target = '_blank'; a.rel = 'noopener'; }
+        a.dataset.label = b.t;
+        qb.appendChild(a);
+      });
+      inner.appendChild(qb);
+    }
+  }
+  return addRow('in', inner, {wide: m.card || m.wide, from: m.from});
+}
+async function say(ep, m, wait){
+  showTyping();
+  const len = (m.html || '').replace(/<[^>]+>/g, '').length;
+  const ms = wait != null ? wait : Math.min(1700, 650 + len * 5 + (m.node ? 400 : 0));
+  try { await sleep(ep, ms); } finally { hideTyping(); }
+  const first = S.note; S.note = false;
+  const secs = Math.max(2, Math.round(ms / 1000) + 2);
+  tick(first ? secs : 1);
+  maybeSep();
+  const row = renderIn(m);
+  if (first && !m.from){
+    row.querySelector('.col').appendChild(el('div', 'note', ICO.bolt + 'автоответ за <b>' + secs + ' сек</b> · ' + fmt(T)));
+  }
+  if (m.quick) setChips(m.quick);
+  scrollDown();
+  await sleep(ep, 240);
+  return row;
+}
+function userSays(text){
+  tick(8 + Math.floor(Math.random() * 9)); maybeSep();
+  return addRow('out', el('div', 'bub', esc(text)));
+}
+function act(fn, echo){
+  S.epoch++; hideTyping(); setChips(null);
+  const ep = S.epoch;
+  if (echo) userSays(echo);
+  S.note = true;
+  removeTry();
+  Promise.resolve().then(() => fn(ep)).catch(e => { if (!(e instanceof Cancel)) console.error(e); });
+}
+
+/* quick replies */
+function setChips(list){
+  const c = $('#chips'); c.innerHTML = '';
+  if (!list || !list.length || view !== 'client'){ c.classList.remove('show'); c._list = list; return; }
+  c._list = list;
+  list.forEach(q => {
+    const b = el('button', '', esc(q.t)); b.dataset.label = q.t;
+    b.onclick = () => act(q.go, q.echo === false ? null : (q.echo || q.t));
+    c.appendChild(b);
+  });
+  c.classList.add('show'); c.scrollLeft = 0;
+}
+const qBook = () => ({t:'Записаться', go: ep => bookStart(ep, lastSvc)});
+const qPhotos = () => ({t:TX.photosChip, go: photos});
+const qAddr = () => ({t:'Адрес', go: address});
+const qPrice = () => ({t:'Цены', go: ep => price(ep, null)});
+const mainQuick = () => [qBook(), qPrice(), qPhotos(), qAddr()];
+
+/* ---------- intents ---------- */
+const norm = t => t.toLowerCase().replace(/ё/g, 'е');
+const hasAny = (t, arr) => arr.some(k => t.includes(k));
+function findSvc(t){ return B.services.find(s => s.keys.some(k => t.includes(k))) || null; }
+function findCls(t){ const i = B.classes.findIndex(c => c.keys.some(k => t.includes(k))); return i < 0 ? null : i; }
+function detect(text){
+  const t = norm(text), svc = findSvc(t);
+  const c = findCls(t); if (c != null) lastCls = c;
+  const x = (B.intents || []).find(it => hasAny(t, it.keys)); if (x) return {i:'extra', x};
+  if (hasAny(t, ['запис', 'окошк', 'окно', 'свободн'])) return {i:'book', svc};
+  if (hasAny(t, ['во сколько', 'до скольки', 'работаете', 'график', 'открыт', 'выходн', 'часы работы', 'время работы'])) return {i:'hours'};
+  if (hasAny(t, ['цен', 'сколько', 'прайс', 'стоит', 'стоим', 'почем', 'price'])) return {i:'price', svc};
+  if (/(^|[^а-я])где([^а-я]|$)/.test(t) || hasAny(t, ['адрес', 'находит', 'доехать', 'локац', 'карт'])) return {i:'addr'};
+  if (hasAny(t, ['время', 'часы'])) return {i:'hours'};
+  if (hasAny(t, ['фото', 'пример', 'портфолио', 'работ'])) return {i:'photos'};
+  if (svc) return {i:'price', svc};
+  if (hasAny(t, ['привет', 'здравств', 'добр', 'хай', 'hello'])) return {i:'hello'};
+  if (hasAny(t, ['спасибо', 'благодар'])) return {i:'thanks'};
+  return {i:'other'};
+}
+function hello(){ if (S.greeted) return ''; S.greeted = true; return 'Здравствуйте! 👋 '; }
+
+async function intent(ep, d){
+  if (d.i === 'price'){ ensureLead('direct'); return price(ep, d.svc, lastCls); }
+  if (d.i === 'book'){ ensureLead('direct'); return bookStart(ep, d.svc || lastSvc); }
+  if (d.i === 'extra'){ ensureLead('direct'); return say(ep, {card:!!d.x.buttons, html:'<p>' + hello() + '</p>' + d.x.html, buttons:d.x.buttons, quick:mainQuick()}); }
+  if (d.i === 'addr') return address(ep);
+  if (d.i === 'hours') return hours(ep);
+  if (d.i === 'photos'){ ensureLead('direct'); return photos(ep); }
+  if (d.i === 'hello') return say(ep, {html:'<p>' + hello() + 'Это ' + esc(B.name) + '.</p><p>Отвечаю сразу и в любое время: цены, свободные окна, запись, фото работ.</p>', quick:mainQuick()});
+  if (d.i === 'thanks') return say(ep, {html:'Пожалуйста! Если что, пишите сюда в любое время 🙌', quick:mainQuick()});
+  return say(ep, {html:'<p>' + hello() + 'Передал сообщение мастеру, ' + esc(B.masterOnDuty) + ' ответит ' + (isNight() ? 'утром' : 'в течение 15 минут') + '.</p><p>А пока могу сразу показать цены или записать:</p>', quick:mainQuick()});
+}
+
+function priceTable(hlSvc, hlCls){
+  const head = '<tr><th>Услуга</th>' + B.classes.map((c, i) => '<th' + (i === hlCls ? ' class="hc"' : '') + '>' + esc(c.short) + '</th>').join('') + '</tr>';
+  const rows = B.services.map(s => '<tr class="' + (hlSvc && s.id === hlSvc.id ? 'hl' : '') + '"><td>' + esc(s.short) + '</td>' +
+    s.p.map((p, i) => '<td' + (i === hlCls && hlSvc && s.id === hlSvc.id ? ' class="hc"' : '') + '>' + p + '</td>').join('') + '</tr>').join('');
+  return '<div class="ct">Прайс, ' + esc(cur) + '</div><table class="pt"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="ft">' + esc(B.priceNote) + '</div>';
+}
+async function price(ep, svc, cls){
+  if (svc) lastSvc = svc;
+  const lead = svc && cls != null
+    ? '<p>' + hello() + '<b>' + esc(svc.name) + '</b>, ' + esc(clsName(cls)) + ': <b>' + esc(TX.pricePrefix) + svc.p[cls] + ' ' + esc(cur) + '</b>. Занимает ' + esc(svc.dur) + '.</p>'
+    : svc
+    ? '<p>' + hello() + '<b>' + esc(svc.name) + '</b> от ' + svc.p[0] + ' ' + esc(cur) + esc(TX.priceDepends) + '. Занимает ' + esc(svc.dur) + '.</p>'
+    : '<p>' + hello() + esc(TX.priceAll) + '</p>';
+  await say(ep, {html: lead});
+  await say(ep, {card:true, html: priceTable(svc, cls)}, 900);
+  await say(ep, {html:esc(TX.priceBook), quick:[qBook(), qPhotos(), qAddr()]}, 700);
+}
+async function address(ep){
+  const map = el('div', 'map',
+    '<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice"><rect width="300" height="120" fill="#17191C"/>' +
+    '<path d="M-10 96 C60 84 120 92 180 74 S270 46 320 52" stroke="#2A2E33" stroke-width="14" fill="none"/>' +
+    '<path d="M-10 96 C60 84 120 92 180 74 S270 46 320 52" stroke="#3A3F46" stroke-width="1.5" stroke-dasharray="6 6" fill="none"/>' +
+    '<path d="M140 -10 L170 130" stroke="#23272C" stroke-width="7"/><path d="M40 -10 L66 130" stroke="#202328" stroke-width="5"/>' +
+    '<path d="M0 34 L300 26" stroke="#202328" stroke-width="5"/><rect x="190" y="30" width="22" height="14" rx="2" fill="#202428"/>' +
+    '<rect x="86" y="44" width="38" height="22" rx="2" fill="#202428"/><rect x="238" y="74" width="32" height="18" rx="2" fill="#202428"/>' +
+    '<text x="10" y="16" fill="#5E636B" font-size="8.5" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="1">' + esc(B.city.toUpperCase()) + '</text></svg>' +
+    '<div class="pin"><span>' + esc(B.name) + '</span><i></i><b></b></div>');
+  await say(ep, {card:true, node: map, html:
+    '<p><b>' + esc(B.address) + '</b></p><p class="muted">Работаем ' + esc(B.hours.text) + '<br><span style="white-space:nowrap">' + esc(B.phone) + '</span></p>',
+    buttons:[{t:'Позвонить', href:'tel:' + B.phoneTel}, {t:'Построить маршрут', href:'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(B.address), ext:true}]});
+  await say(ep, {html:'Записать вас на удобное время?', quick:[qBook(), qPrice(), qPhotos()]}, 600);
+}
+async function hours(ep){
+  await say(ep, {html:'<p>' + hello() + esc(TX.hoursWho) + esc(B.hours.text) + '.</p><p>А этот чат отвечает круглосуточно: записаться можно прямо сейчас, даже ночью.</p>', quick:[qBook(), qPrice(), qAddr()]});
+}
+
+/* carousel */
+function carousel(items){
+  const w = el('div', 'car');
+  const trk = el('div', 'trk');
+  items.forEach(it => {
+    const s = el('div', 'sl', '<img src="' + esc(it.src) + '" alt="' + esc(it.cap || '') + '" loading="lazy">' +
+      (it.tag ? '<span class="tg' + (/ПОСЛЕ/.test(it.tag) ? ' a' : '') + '">' + esc(it.tag) + '</span>' : ''));
+    trk.appendChild(s);
+  });
+  w.appendChild(trk);
+  const cnt = el('span', 'cnt'); w.appendChild(cnt);
+  const p = el('button', 'ar p', ICO.left), n = el('button', 'ar n', ICO.right);
+  p.setAttribute('aria-label', 'Назад'); n.setAttribute('aria-label', 'Дальше');
+  w.appendChild(p); w.appendChild(n);
+  const cp = el('div', 'cp'); w.appendChild(cp);
+  const dots = el('div', 'dots', items.map(() => '<i></i>').join('')); w.appendChild(dots);
+  let idx = 0;
+  function draw(){
+    cnt.textContent = (idx + 1) + '/' + items.length;
+    cp.textContent = items[idx].cap || '';
+    p.hidden = idx === 0; n.hidden = idx === items.length - 1;
+    dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === idx));
+  }
+  w.go = i => { idx = Math.max(0, Math.min(items.length - 1, i)); trk.scrollTo({left: idx * trk.clientWidth}); draw(); };
+  p.onclick = () => w.go(idx - 1); n.onclick = () => w.go(idx + 1);
+  trk.addEventListener('scroll', () => { const i = Math.round(trk.scrollLeft / Math.max(1, trk.clientWidth)); if (i !== idx){ idx = i; draw(); } }, {passive:true});
+  draw();
+  return w;
+}
+async function photos(ep){
+  await say(ep, {html:'<p>' + hello() + esc(TX.photosIntro) + '</p>'});
+  await say(ep, {node: carousel(B.works)}, 1000);
+  await say(ep, {html:esc(TX.photosOutro), quick:[qBook(), qPrice(), qAddr()]}, 900);
+}
+
+/* ---------- booking ---------- */
+function stepChips(step){
+  if (step === 'svc') return B.services.map(s => ({t:s.short, go: ep => { bk.svc = s; lastSvc = s; return askCls(ep); }}));
+  if (step === 'cls') return B.classes.map((c, i) => ({t:c.t, go: ep => { bk.cls = i; lastCls = i; return askDay(ep); }}));
+  if (step === 'day') return [1,2,3,4,5].map(i => { const d = day(i); return {t:d.chip, go: ep => { bk.day = d; return askTime(ep); }}; });
+  if (step === 'time') return freeTimes().map(t => ({t, go: ep => { bk.time = t; return askName(ep); }})).concat([{t:'← Другой день', go: askDay}]);
+  if (step === 'name') return [{t:ME.name, go: ep => { bk.name = ME.name; return askPhone(ep); }}];
+  if (step === 'phone') return [{t:'📱 Отправить номер', echo: ME.phone, go: ep => { bk.phone = ME.phone; return bookDone(ep); }}];
+  return null;
+}
+function freeTimes(){ const seed = bk.day ? bk.day.seed : 1; return B.times.filter((_, i) => (i + seed) % 4 !== 0); }
+async function bookStart(ep, svc){
+  bk = {};
+  ensureLead(live ? live.src : 'direct');
+  if (svc){ bk.svc = svc; lastSvc = svc; return askCls(ep, true); }
+  expect = 'svc';
+  await say(ep, {html:'<p>' + hello() + esc(TX.bookAsk) + '</p>', quick: stepChips('svc')});
+}
+async function askCls(ep, intro){
+  expect = 'cls';
+  if (lastCls != null && intro){ bk.cls = lastCls; return askDay(ep, true); }
+  await say(ep, {html:(intro ? '<p>' + hello() + 'Записываю: <b>' + esc(bk.svc.name) + '</b> 👌</p>' : '') + '<p>' + esc(TX.clsAsk) + '</p>', quick: stepChips('cls')});
+}
+async function askDay(ep, intro){
+  expect = 'day';
+  const p = bk.svc.p[bk.cls];
+  await say(ep, {html:(intro
+    ? '<p>' + hello() + 'Записываю: <b>' + esc(bk.svc.name) + '</b>, ' + esc(clsName(bk.cls)) + ', <b>' + esc(TX.pricePrefix) + p + ' ' + esc(cur) + '</b> 👌</p><p>На какой день?</p>'
+    : '<p>' + esc(B.classes[bk.cls].t) + ', ' + esc(bk.svc.name.toLowerCase()) + ': <b>' + esc(TX.pricePrefix) + p + ' ' + esc(cur) + '</b>. На какой день записать?</p>'), quick: stepChips('day')});
+}
+async function askTime(ep){
+  expect = 'time';
+  await say(ep, {html:'Свободное время на <b>' + esc(bk.day.full) + '</b>:', quick: stepChips('time')}, 800);
+}
+async function askName(ep){
+  expect = 'name';
+  await say(ep, {html:'Отлично, <b>' + esc(bk.day.full) + ', ' + esc(bk.time) + '</b>. Как к вам обращаться?', quick: stepChips('name')}, 800);
+}
+async function askPhone(ep){
+  expect = 'phone';
+  await say(ep, {html:'Приятно познакомиться, ' + esc(bk.name) + '! Оставьте номер телефона: мастер подтвердит запись и при необходимости перезвонит.', quick: stepChips('phone')}, 900);
+}
+async function bookDone(ep){
+  expect = null;
+  const p = bk.svc.p[bk.cls];
+  const confirmText = isNight()
+    ? 'Мастер подтвердит в течение 15 минут после открытия, в ' + B.hours.open + ':00.'
+    : 'Мастер подтвердит в течение 15 минут.';
+  bookLead();
+  await say(ep, {card:true, html:
+    '<div class="ct">Заявка принята ✓</div>' +
+    '<dl class="kv"><dt>Услуга</dt><dd>' + esc(bk.svc.name) + '</dd><dt>' + esc(TX.clsLabel) + '</dt><dd>' + esc(B.classes[bk.cls].t) + '</dd>' +
+    '<dt>Когда</dt><dd>' + esc(bk.day.full) + ', ' + esc(bk.time) + '</dd><dt>Стоимость</dt><dd>от ' + p + ' ' + esc(cur) + '</dd>' +
+    '<dt>Имя</dt><dd>' + esc(bk.name) + '</dd><dt>Телефон</dt><dd>' + esc(bk.phone) + '</dd></dl>' +
+    '<div class="ft">' + esc(confirmText) + '</div>',
+    buttons:[{t:TX.btnSite, href:B.links.booking, ext:true}, {t:TX.btnBot, href:B.links.bot, ext:true}]}, 1100);
+  await say(ep, {html:esc(TX.afterBook), quick:[qAddr(), qPhotos()]}, 900);
+}
+async function reask(ep){
+  await say(ep, {html:'Не совсем понял 🙂 Выберите вариант ниже или напишите иначе.', quick: stepChips(expect)}, 700);
+}
+function stepInput(step, v){
+  const t = norm(v);
+  if (step === 'svc'){ const s = findSvc(t); return s ? ep => { bk.svc = s; lastSvc = s; return askCls(ep); } : null; }
+  if (step === 'cls'){ const c = findCls(t); return c != null ? ep => { bk.cls = c; lastCls = c; return askDay(ep); } : null; }
+  if (step === 'day'){
+    let i = null;
+    if (t.includes('послезавтра')) i = 2; else if (t.includes('завтра')) i = 1;
+    else { for (let k = 1; k <= 7; k++){ const d = day(k); if (t.includes(d.dow) || new RegExp('(^|\\D)' + d.seed + '(\\D|$)').test(t)) { i = k; break; } } }
+    if (i == null && /(понед|вторн|сред|четв|пятн|суб|воскр)/.test(t)){
+      const map = {понед:'пн', вторн:'вт', сред:'ср', четв:'чт', пятн:'пт', суб:'сб', воскр:'вс'};
+      const k = Object.keys(map).find(x => t.includes(x));
+      for (let j = 1; j <= 7; j++) if (day(j).dow === map[k]){ i = j; break; }
+    }
+    return i != null ? ep => { bk.day = day(i); return askTime(ep); } : null;
+  }
+  if (step === 'time'){
+    const m = t.match(/(\d{1,2})(?:[:.\s-]?(\d{2}))?/); if (!m) return null;
+    const want = +m[1] * 60 + (+m[2] || 0);
+    const free = freeTimes(); let best = free[0], bd = 1e9;
+    free.forEach(x => { const d = Math.abs(parseHM(x) / 60 - want); if (d < bd){ bd = d; best = x; } });
+    return async ep => {
+      bk.time = best;
+      if (bd > 0) await say(ep, {html:'Ближайшее свободное время: <b>' + best + '</b>. Записываю на него.'}, 700);
+      return askName(ep);
+    };
+  }
+  if (step === 'name'){
+    if ((v.match(/\d/g) || []).length >= 9) return null;
+    const nm = v.trim().slice(0, 30); return ep => { bk.name = nm.charAt(0).toUpperCase() + nm.slice(1); return askPhone(ep); };
+  }
+  if (step === 'phone'){
+    const digits = (v.match(/\d/g) || []).length;
+    if (digits >= 9) return ep => { bk.phone = v.trim(); return bookDone(ep); };
+    return ep => say(ep, {html:'Кажется, в номере не хватает цифр. Напишите в формате +375 29 123-45-67 или отправьте номер кнопкой.', quick: stepChips('phone')}, 800);
+  }
+  return null;
+}
+
+/* ---------- typed input ---------- */
+const inp = $('#inp');
+function syncSend(){ $('#sendBtn').classList.toggle('on', inp.value.trim().length > 0); }
+inp.addEventListener('input', syncSend);
+function submit(){
+  const v = inp.value.trim(); if (!v) return;
+  inp.value = ''; syncSend();
+  if (expect){
+    const fn = stepInput(expect, v);
+    if (fn) return act(fn, v);
+    const d = detect(v);
+    if (d.i === 'other') return act(reask, v);
+    expect = null;
+    return act(ep => intent(ep, d), v);
+  }
+  act(ep => intent(ep, detect(v)), v);
+}
+$('#form').addEventListener('submit', e => { e.preventDefault(); stopAuto(); submit(); });
+
+/* ---------- story reply ---------- */
+function storyReply(){
+  closeSheet(); closePost(); stopAutoIfUser();
+  const st = B.story, svc = svcById(st.service);
+  S.epoch++; hideTyping(); setChips(null); removeTry();
+  tick(20); maybeSep();
+  const box = el('div', 'sr',
+    '<div class="lb">Вы ответили на историю</div>' +
+    '<div class="th"><img src="' + esc(st.img) + '" alt=""><div class="who2"><em>' + esc(B.initials) + '</em>' + esc(B.handle) + '</div><span>' + esc(st.text) + '</span></div>');
+  addRow('out', box);
+  const ep = S.epoch;
+  addRow('out', el('div', 'bub', esc(st.reply)));
+  ensureLead('story', st.reply);
+  if (st.cls != null) lastCls = st.cls;
+  S.note = true;
+  (async () => {
+    lastSvc = svc;
+    await say(ep, {html:'<p>' + hello() + 'Это ' + esc(svc.name.toLowerCase()) + ' из нашей истории 👌</p><p>' + (st.cls != null ? esc(B.classes[st.cls].t) + ': <b>' + esc(TX.pricePrefix) + svc.p[st.cls] + ' ' + esc(cur) + '</b>. ' : '') + 'Занимает ' + esc(svc.dur) + '.</p>'});
+    await say(ep, {card:true, html: priceTable(svc, st.cls)}, 900);
+    await say(ep, {html:'На этой неделе ещё есть окна. Записать вас?', quick:[{t:'Записаться', go: e => bookStart(e, svc)}, qPhotos(), qAddr()]}, 700);
+  })().catch(e => { if (!(e instanceof Cancel)) console.error(e); });
+}
+
+/* ---------- comment to DM ---------- */
+function openPost(){
+  closeSheet(); stopAutoIfUser();
+  const P = B.post;
+  $('#postSub').textContent = B.handle;
+  $('#postAva').textContent = B.initials; $('#postMe').textContent = ME.initials;
+  $('#postHandle').textContent = B.handle; $('#postCity').textContent = B.city;
+  $('#postImg').src = P.img;
+  $('#postLikes').textContent = 'Нравится: ' + P.likes;
+  $('#postCapt').innerHTML = '<b>' + esc(B.handle) + '</b> ' + esc(P.caption);
+  $('#postComments').innerHTML = P.comments.map(c => '<div class="cm"><b>' + esc(c.u) + '</b>' + esc(c.t) + '<small>2 ч</small></div>').join('');
+  $('#postInp').value = P.comment; $('#postSend').disabled = false;
+  $('#post').classList.add('show');
+  $('#postScroll').scrollTop = 0;
+}
+function closePost(){ $('#post').classList.remove('show'); }
+$('#postBack').onclick = closePost;
+let postBusy = false;
+$('#postSend').onclick = () => {
+  if (postBusy) return;
+  const txt = $('#postInp').value.trim() || B.post.comment;
+  postBusy = true; $('#postSend').disabled = true; $('#postInp').value = '';
+  const list = $('#postComments');
+  list.insertAdjacentHTML('beforeend', '<div class="cm"><b>' + esc(ME.handle) + '</b>' + esc(txt) + '<small>только что</small></div>');
+  const sc = $('#postScroll'); sc.scrollTop = sc.scrollHeight;
+  setTimeout(() => {
+    list.insertAdjacentHTML('beforeend', '<div class="cm rep"><b>' + esc(B.handle) + '</b>@' + esc(ME.handle) + ' отправили цены вам в директ 📩<span class="by">автоответ</span><small>только что</small></div>');
+    sc.scrollTop = sc.scrollHeight;
+  }, 1100);
+  setTimeout(() => {
+    postBusy = false; closePost();
+    commentToDM(txt);
+  }, 2600);
+};
+function commentToDM(txt){
+  const svc = svcById(B.post.service);
+  S.epoch++; hideTyping(); setChips(null); removeTry();
+  const ep = S.epoch;
+  tick(30); maybeSep();
+  sys(ICO.comment + 'Вы оставили комментарий «' + esc(txt) + '» под публикацией. <b>Бот ответил в директ автоматически.</b>');
+  ensureLead('comment', txt);
+  lastSvc = svc; S.note = true;
+  (async () => {
+    await say(ep, {html:'<p>' + hello() + 'Видели ваш комментарий под постом 🙌</p><p>Отвечаем здесь, чтобы цены не терялись в комментариях:</p>'});
+    await say(ep, {card:true, html: priceTable(svc, null)}, 900);
+    await say(ep, {html:esc(TX.commentAsk), quick:[{t:'Записаться', go: e => bookStart(e, svc)}, qPhotos(), qAddr()]}, 700);
+  })().catch(e => { if (!(e instanceof Cancel)) console.error(e); });
+}
+
+/* ---------- intro (profile + try card) + sheet ---------- */
+const ENTRY = [
+  {k:'dm', i:ICO.chat, t:'Написать в директ', s:'«' + B.quick[0] + '»', go: () => { stopAutoIfUser(); act(ep => intent(ep, detect(B.quick[0])), B.quick[0]); }},
+  {k:'story', i:ICO.story, t:'Ответить на историю', s:'«' + B.story.reply + '»', go: storyReply},
+  {k:'comment', i:ICO.comment, t:'Комментарий под постом', s:'«' + B.post.comment + '» → ответ в директ', go: openPost}
+];
+function entryButtons(box, withReset){
+  ENTRY.forEach(e => {
+    const b = el('button', '', '<span class="ib">' + e.i + '</span><span><b>' + esc(e.t) + '</b><small>' + esc(e.s) + '</small></span>' + ICO.chev);
+    b.dataset.k = e.k; b.onclick = e.go; box.appendChild(b);
+  });
+  if (withReset){
+    const b = el('button', '', '<span class="ib">' + ICO.reset + '</span><span><b>Начать переписку заново</b><small>очистить чат клиента</small></span>');
+    b.onclick = () => { closeSheet(); stopAuto(); resetClient(); }; box.appendChild(b);
+  }
+}
+function introNodes(){
+  const prof = el('div', 'prof',
+    '<div class="ava">' + esc(B.initials) + '</div><h2>' + esc(B.name) + '</h2>' +
+    '<div class="h">' + esc(B.handle) + ' · ' + esc(B.category) + '</div>' +
+    '<div class="m">' + esc(B.rating) + ' · ' + esc(B.address) + '</div>' +
+    '<button class="vp" tabindex="-1">Смотреть профиль</button>');
+  log.appendChild(prof);
+  const tr = el('div', 'try', '<div class="tt">Демо: напишите как клиент</div>');
+  entryButtons(tr, false);
+  log.appendChild(tr);
+}
+function removeTry(){ const t = log.querySelector('.try'); if (t) t.remove(); }
+entryButtons($('#sheetList'), true);
+function openSheet(){ $('#sheetBg').classList.add('show'); $('#sheet').classList.add('show'); }
+function closeSheet(){ $('#sheetBg').classList.remove('show'); $('#sheet').classList.remove('show'); }
+$('#plus').onclick = () => { stopAuto(); openSheet(); };
+$('#sheetBg').onclick = closeSheet;
+
+function resetClient(){
+  S.epoch++; hideTyping(); closeSheet(); closePost();
+  log.innerHTML = ''; breakGroup(); S.lastSep = -1; S.greeted = false; S.note = false;
+  expect = null; bk = {}; lastSvc = null; lastCls = null;
+  if (live && !live.booked){ leads = leads.filter(l => l !== live); renderLeads(); }
+  live = null;
+  T = parseHM(B.demo.start); tick(0);
+  introNodes();
+  sep('Сегодня ' + fmt(T)); S.lastSep = T;
+  setChips(B.quick.map(q => ({t:q, go: ep => intent(ep, detect(q))})));
+}
+$('#restart').onclick = () => { stopAuto(); resetClient(); };
+
+/* ================= master: leads ================= */
+let leads = [], seq = 0, unreadM = 0, unreadC = 0;
+function seedLeads(){
+  leads = B.leads.map(l => {
+    const svc = svcById(l.svc);
+    return Object.assign({id: ++seq, seed:true, booked: !!l.day}, l, {svcObj: svc, when: l.day ? day(l.day).full + ', ' + l.at : ''});
+  });
+}
+function ensureLead(src, quote){
+  if (live){ if (quote && !live.quote){ live.quote = quote; } renderLeads(); return live; }
+  live = {id: ++seq, live:true, name:'', handle: ME.handle, initials: ME.initials, src, time: fmt(T), status:'new', quote: quote || '', booked:false};
+  leads.unshift(live);
+  bumpMaster();
+  renderLeads(live);
+  return live;
+}
+function bookLead(){
+  const l = ensureLead('direct');
+  Object.assign(l, {name: bk.name, svcObj: bk.svc, cls: bk.cls, when: bk.day.full + ', ' + bk.time, phone: bk.phone, booked:true, status:'new', time: fmt(T)});
+  leads = [l].concat(leads.filter(x => x !== l));
+  bumpMaster();
+  renderLeads(l);
+}
+function bumpMaster(){ if (view !== 'master'){ unreadM++; const b = $('#mBadge'); b.textContent = unreadM; b.classList.add('show'); } }
+function bumpClient(){ if (view !== 'client'){ unreadC++; const b = $('#cBadge'); b.textContent = unreadC; b.classList.add('show'); } }
+
+function renderLeads(fresh){
+  const box = $('#leads');
+  const n = leads.length, cnt = k => leads.filter(l => l.status === k).length;
+  const booked = leads.filter(l => l.booked).length;
+  let h = '<div class="sum"><div><div class="l">' + esc(TX.leadsTitle) + '</div><div class="big" id="nightCount">' + n + '</div></div>' +
+    '<ul><li>новые: <b>' + cnt('new') + '</b></li><li>подтверждены: <b>' + cnt('ok') + '</b></li><li>с записью: <b>' + booked + '</b></li></ul>' +
+    '<div class="f">' + ICO.bolt + 'Бот ответил на все сообщения, в среднем за 3 сек</div></div>' +
+    '<div class="lh"><span>Последние</span><span>' + esc(TX.onDuty) + '</span></div>';
+  box.innerHTML = h;
+  leads.forEach(l => box.appendChild(leadCard(l, l === fresh)));
+}
+function leadCard(l, fresh){
+  const c = el('div', 'lead' + (fresh ? ' fresh' : ''));
+  c.dataset.id = l.id;
+  const st = STATUS[l.status], src = SRC[l.src];
+  const who = l.name ? esc(l.name) : '@' + esc(l.handle);
+  let h = '<div class="top"><div class="ava cl">' + esc(l.initials) + '</div><div class="nm"><b>' + who + (l.live ? ' <span style="color:var(--accent);font-size:11px;font-weight:700">· сейчас в чате</span>' : '') + '</b><small>@' + esc(l.handle) + '</small></div><div class="tm">' + esc(l.time) + '</div></div>' +
+    '<div class="tags"><span class="tag">' + src.i + esc(src.t) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div>';
+  if (l.quote){
+    if (l.src === 'story') h += '<div class="q"><img src="' + esc(B.story.img) + '" alt=""><div><small>Ответ на вашу историю</small><span>«' + esc(l.quote) + '»</span></div></div>';
+    else if (l.src === 'comment') h += '<div class="q"><img src="' + esc(B.post.img) + '" alt="" style="height:28px"><div><small>Комментарий под постом</small><span>«' + esc(l.quote) + '»</span></div></div>';
+    else h += '<div class="q"><div><small>Сообщение в директ</small><span>«' + esc(l.quote) + '»</span></div></div>';
+  }
+  if (l.booked){
+    h += '<dl class="kv"><dt>Услуга</dt><dd>' + esc(l.svcObj.name) + ', ' + esc(clsName(l.cls)) + '</dd><dt>Когда</dt><dd>' + esc(l.when) + '</dd>' +
+      '<dt>Телефон</dt><dd>' + esc(l.phone) + '</dd><dt>Сумма</dt><dd>от ' + l.svcObj.p[l.cls] + ' ' + esc(cur) + '</dd></dl>';
+  } else {
+    h += '<div class="nt">' + esc(l.note || (l.live ? 'Бот отвечает и ведёт к записи. Контакты появятся, когда клиент запишется.' : 'Пока без записи')) + '</div>';
+  }
+  if (l.note && l.booked) h += '<div class="nt">' + esc(l.note) + '</div>';
+  if (l.status === 'new' && l.booked){
+    h += '<div class="acts"><button class="ok" data-a="ok">' + ICO.check + 'Подтвердить</button><a href="tel:' + esc(l.phone.replace(/[^\d+]/g, '')) + '" data-a="call">' + ICO.phone + 'Позвонить</a><button data-a="no" aria-label="Отказ" title="Отказ">' + ICO.x + '</button></div>';
+  } else if (l.status === 'new'){
+    h += '<div class="acts"><button class="ok" data-a="open">' + ICO.chat + 'Открыть диалог</button><a aria-disabled="true">' + ICO.phone + 'Позвонить</a><button data-a="no" aria-label="Отказ" title="Отказ">' + ICO.x + '</button></div>';
+  } else if (l.status === 'ok'){
+    h += '<div class="done">' + ICO.check + 'Подтверждение отправлено клиенту в директ</div>';
+  } else {
+    h += '<div class="done no">' + ICO.x + 'Заявка закрыта</div>';
+  }
+  c.innerHTML = h;
+  c.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', ev => {
+    const a = b.dataset.a;
+    if (a === 'call') return;
+    ev.preventDefault();
+    if (a === 'ok') confirmLead(l);
+    if (a === 'no'){ l.status = 'no'; renderLeads(); toast('Заявка отмечена как отказ'); }
+    if (a === 'open'){ stopAuto(); setView('client'); }
+  }));
+  return c;
+}
+function confirmLead(l){
+  l.status = 'ok';
+  renderLeads();
+  toast('Подтверждение ушло ' + (l.name || '@' + l.handle) + ' в директ');
+  if (!l.live) return;
+  // message from the master into the client thread
+  if (isNight()){ T = B.hours.open * 3600 + 4 * 60; tick(0); sep('Утро, ' + fmt(T)); S.lastSep = T; }
+  else { tick(40); maybeSep(); }
+  renderIn({from:'<b>' + esc(B.masterOnDuty) + '</b> · мастер ' + esc(B.name), html:
+    '<p>' + esc(l.name) + esc(TX.confirmHello) + ' Это ' + esc(B.masterOnDuty) + '. Подтверждаю запись ✓</p>' +
+    '<p><b>' + esc(l.when) + '</b> · ' + esc(l.svcObj.name.toLowerCase()) + ', ' + esc(clsName(l.cls)) + '.</p>' +
+    '<p class="muted">' + esc(B.address) + '. Напомним накануне.</p>'});
+  bumpClient();
+}
+let toastT = 0;
+function toast(t){ const x = $('#toast'); x.querySelector('span').textContent = t; x.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('show'), 2600); }
+
+/* ================= view switching ================= */
+function setView(v){
+  view = v;
+  $('#vClient').classList.toggle('on', v === 'client'); $('#vMaster').classList.toggle('on', v === 'master');
+  $('#paneClient').hidden = v !== 'client'; $('#paneMaster').hidden = v !== 'master';
+  closeSheet();
+  if (v === 'master'){ unreadM = 0; $('#mBadge').classList.remove('show'); $('#leads').scrollTop = 0; }
+  else { unreadC = 0; $('#cBadge').classList.remove('show'); setChips($('#chips')._list); scrollDown(); }
+}
+$('#vClient').onclick = () => { stopAuto(); setView('client'); };
+$('#vMaster').onclick = () => { stopAuto(); setView('master'); };
+
+/* ================= autoplay ================= */
+let auto = {on:false, tok:0};
+const playBtn = $('#play');
+function setPlay(){
+  playBtn.classList.toggle('stop', auto.on);
+  playBtn.innerHTML = auto.on
+    ? '<svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="currentColor"/></svg><span class="long">Остановить</span><span class="short">Стоп</span>'
+    : '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span class="long">Смотреть сценарий</span><span class="short">Сценарий</span>';
+}
+function stopAuto(){ if (!auto.on) return; auto.on = false; auto.tok++; setPlay(); }
+function stopAutoIfUser(){ /* entry buttons call this; autoplay itself calls handlers directly */ }
+playBtn.onclick = () => auto.on ? stopAuto() : runAuto();
+$('#screen').addEventListener('pointerdown', e => { if (e.isTrusted && auto.on) stopAuto(); }, true);
+
+function aw(tok, ms){ return new Promise((res, rej) => setTimeout(() => (auto.tok === tok ? res() : rej(new Cancel())), ms)); }
+async function waitFor(tok, fn, timeout){
+  const t0 = Date.now();
+  for (;;){ const r = fn(); if (r) return r; if (Date.now() - t0 > (timeout || 30000)) throw new Cancel(); await aw(tok, 150); }
+}
+const chipBtn = label => !S.typing && [...document.querySelectorAll('#chips button')].find(b => b.dataset.label.startsWith(label));
+async function tap(tok, btn, pause){
+  if (btn.closest('#chips')) btn.scrollIntoView({inline:'nearest', block:'nearest'});
+  await aw(tok, pause || 900);
+  btn.classList.add('tap'); await aw(tok, 350); btn.classList.remove('tap');
+  btn.click();
+}
+async function typeIn(tok, text){
+  inp.focus({preventScroll:true});
+  for (let i = 1; i <= text.length; i++){ inp.value = text.slice(0, i); syncSend(); await aw(tok, 55); }
+  await aw(tok, 400);
+  $('#sendBtn').classList.add('tap'); await aw(tok, 200); $('#sendBtn').classList.remove('tap');
+  submit(); inp.blur();
+}
+async function runAuto(){
+  auto.on = true; const tok = ++auto.tok; setPlay();
+  try {
+    setView('client'); resetClient();
+    await aw(tok, 900);
+    await typeIn(tok, B.quick[0]);
+    await tap(tok, await waitFor(tok, () => chipBtn('Записаться'), 20000), 2200);
+    await tap(tok, await waitFor(tok, () => chipBtn(B.classes[1].t)), 1300);
+    await tap(tok, await waitFor(tok, () => !S.typing && document.querySelector('#chips button')), 1300);
+    await tap(tok, await waitFor(tok, () => !S.typing && expect === 'time' && document.querySelectorAll('#chips button')[1]), 1200);
+    await waitFor(tok, () => !S.typing && expect === 'name');
+    await aw(tok, 900);
+    await typeIn(tok, ME.name);
+    await tap(tok, await waitFor(tok, () => chipBtn('📱')), 1300);
+    await waitFor(tok, () => live && live.booked && !S.typing && !expect && document.querySelector('#chips.show'), 20000);
+    await aw(tok, 2600);
+    setView('master');
+    await aw(tok, 2200);
+    const ok = await waitFor(tok, () => document.querySelector('.lead.fresh [data-a="ok"]') || document.querySelector('.lead [data-a="ok"]'));
+    await tap(tok, ok, 600);
+    await aw(tok, 1800);
+    setView('client');
+    await aw(tok, 3000);
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+  if (auto.tok === tok){ auto.on = false; setPlay(); }
+}
+
+/* ================= boot ================= */
+setPlay();
+seedLeads();
+resetClient();
+renderLeads();
+unreadM = 0; $('#mBadge').classList.remove('show');
+setView(Q.get('view') === 'master' ? 'master' : 'client');
+if (Q.has('auto')) setTimeout(runAuto, 500);
+// test hooks for screenshots: ?demo=price|book|photos|story|comment|addr
+const D = Q.get('demo');
+if (D === 'story') setTimeout(storyReply, 300);
+else if (D === 'comment') setTimeout(() => { openPost(); setTimeout(() => $('#postSend').click(), 400); }, 300);
+else if (D === 'post') setTimeout(openPost, 300);
+else if (D === 'photos') setTimeout(() => act(photos, TX.photosChip), 300);
+else if (D === 'addr') setTimeout(() => act(address, 'Где вы находитесь?'), 300);
+else if (D === 'price') setTimeout(() => act(ep => intent(ep, detect(B.quick[0])), B.quick[0]), 300);
+})();
+</script>
+</body>
+</html>

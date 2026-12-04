@@ -1,0 +1,32 @@
+/* Шиномонтаж 24/7 design tokens: one palette for the proposal, site, bot and insta emulators.
+   Road look: asphalt background, single high-visibility yellow accent (road marking), sporty headings. */
+@import url("https://fonts.googleapis.com/css2?family=Russo+One&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap");
+
+:root{
+  --bg:#111213;          /* page: asphalt */
+  --surface:#18191B;     /* cards */
+  --surface2:#212225;    /* raised / inputs */
+  --line:#2C2E31;        /* hairlines */
+  --text:#F2F1EA;
+  --text2:#B7B8B4;
+  --muted:#80827F;
+  --accent:#FFD21F;      /* the single accent: road-marking yellow */
+  --accent-ink:#151200;  /* text on accent */
+  --accent-soft:rgba(255,210,31,.11);
+  --accent-line:rgba(255,210,31,.42);
+  --ok:#53C27E;
+  --danger:#E5484D;
+  --r:12px;
+  --pad:16px;            /* side gutter on phones */
+  --btn-h:52px;          /* fixed button height */
+  --font-head:"Russo One","Arial Narrow",system-ui,sans-serif;
+  --font:"Golos Text",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+
+/* Buttons: fixed height, full width by default, no glow shadows. */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--btn-h);
+  border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);
+  font:600 15px/1 var(--font);letter-spacing:.01em;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn:disabled{background:#35373B;color:#85878C;cursor:default}

@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Шиномонтаж 24/7 у МКАД · демо сайта</title>
+<meta name="description" content="Демо-концепт сайта круглосуточного шиномонтажа (Минск, ул. Ландера 54А, у МКАД): калькулятор цены по радиусу, запись на свободный пост.">
+<meta name="theme-color" content="#111213">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-family:var(--font-head);font-weight:400;letter-spacing:.005em;margin:0;line-height:1.15}
+p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 var(--pad)}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.demo-bar{background:var(--accent);color:var(--accent-ink);font:600 12.5px/1.3 var(--font);text-align:center;padding:7px var(--pad)}
+header.nav{position:sticky;top:0;z-index:20;background:rgba(17,18,19,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:12px}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;min-width:0}
+.logo i{width:32px;height:32px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:400 14px/1 var(--font-head);font-style:normal;flex:none}
+.logo b{font:400 15px/1.1 var(--font-head);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo small{display:block;font:500 11px/1.2 var(--font);color:var(--muted);margin-top:2px}
+.nav .call{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);text-decoration:none;font:600 13px/1 var(--font);white-space:nowrap}
+.nav .call .ico{color:var(--accent);width:16px;height:16px}
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero .ph{position:absolute;inset:0;background:url(../img/hero.jpg) center/cover no-repeat}
+.hero .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,18,19,.6) 0%,rgba(17,18,19,.82) 55%,var(--bg) 100%)}
+.hero .wrap{position:relative;padding-top:72px;padding-bottom:24px}
+.eyebrow{font:600 11.5px/1.3 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.hero h1{font-size:32px;margin:10px 0 10px;max-width:640px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .sub{color:var(--text2);max-width:520px}
+.hero .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;max-width:520px}
+.facts{display:grid;margin-top:20px;border-top:1px solid var(--line)}
+.fact{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--text2);text-decoration:none}
+.fact .ico{color:var(--accent)}
+.fact b{color:var(--text);font-weight:600}
+.live{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;margin:0 5px}
+section.s{padding:40px 0;border-bottom:1px solid var(--line)}
+.s-head{margin-bottom:16px}
+.s-head h2{font-size:24px}
+.s-head p{color:var(--text2);margin-top:6px;font-size:14.5px}
+.lbl{font:600 11.5px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:40px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:500 14px/1 var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip small{color:var(--muted);font:500 12px/1 var(--font-mono)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed="true"] small{color:var(--accent-ink)}
+.chip.r{min-width:52px;justify-content:center;font-family:var(--font-mono)}
+.jobs{display:grid;gap:6px}
+.job{display:flex;justify-content:space-between;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:500 14.5px/1.2 var(--font);cursor:pointer;text-align:left}
+.job b{font:500 14px/1 var(--font-mono);white-space:nowrap}
+.job[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.job[aria-pressed="true"] b{color:var(--accent)}
+.opts{display:grid;gap:6px}
+.opt{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:14.5px;cursor:pointer}
+.opt input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.opt span{flex:1}
+.opt b{font:500 13px/1 var(--font-mono);color:var(--text2)}
+.receipt{margin-top:18px;border:1px solid var(--accent-line);border-radius:var(--r);background:var(--surface);padding:16px}
+.receipt h3{font-size:16px;margin-bottom:10px}
+.rl{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px;color:var(--text2)}
+.rl b{color:var(--text);font:500 14px/1.3 var(--font-mono);white-space:nowrap}
+.rt{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 4px;border-top:1px solid var(--line);margin-top:4px}
+.rt span{font:400 16px/1 var(--font-head)}
+.rt b{font:400 28px/1 var(--font-head);color:var(--accent)}
+.inc{display:grid;gap:10px;margin:12px 0 14px;font-size:13.5px}
+.inc p{color:var(--text2)}
+.inc b{color:var(--text);font-weight:600;display:block;margin-bottom:2px}
+.inc .no b{color:var(--muted)}
+.fine{font-size:12.5px;color:var(--muted);margin-top:10px}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.slot{height:40px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:500 14px/1 var(--font-mono);cursor:pointer}
+.slot[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}
+.form{display:grid;gap:8px;margin-top:16px}
+.form input{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:400 16px/1 var(--font);padding:0 14px;width:100%}
+.form input::placeholder{color:var(--muted)}
+.err{color:var(--danger);font-size:13.5px;min-height:18px}
+.done{border:1px solid var(--ok);border-radius:var(--r);background:var(--surface);padding:16px;margin-top:16px}
+.done h3{font-size:18px;margin-bottom:8px;color:var(--ok)}
+.done p{font-size:14.5px;color:var(--text2);padding:4px 0}
+.done p b{color:var(--text)}
+.done .g{margin-top:8px;padding:10px 12px;border-radius:9px;background:var(--accent-soft);color:var(--text);font-size:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th,.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;font-family:var(--font-mono)}
+.tbl th{color:var(--muted);font-weight:500;font-size:12px}
+.tbl td{font-family:var(--font-mono);color:var(--text)}
+.tbl td.na{color:var(--muted)}
+.tblw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:0 10px}
+.map{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.map svg{display:block;width:100%;height:auto}
+.marks{list-style:none;margin:12px 0 0;padding:0;display:grid}
+.marks li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px;color:var(--text2)}
+.marks .ico{color:var(--accent);margin-top:2px}
+.marks b{color:var(--text);font-weight:600}
+.btns2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rate{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.rate .n{font:400 40px/1 var(--font-head)}
+.rate .st{color:var(--accent);letter-spacing:2px;font-size:15px}
+.rate p{font-size:13.5px;color:var(--text2);margin-top:4px}
+.rate a{color:var(--text);font-weight:600}
+footer{padding:22px 0 90px;font-size:12.5px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+footer a{color:var(--text2)}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));background:rgba(17,18,19,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sticky .btn{height:46px}
+@media (min-width:760px){
+  :root{--pad:28px}
+  .hero .wrap{padding-top:120px;padding-bottom:36px}
+  .hero h1{font-size:50px}
+  .facts{grid-template-columns:repeat(3,1fr)}
+  .fact + .fact{border-left:1px solid var(--line);padding-left:16px}
+  section.s{padding:64px 0}
+  .s-head h2{font-size:32px}
+  .calc{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:start}
+  .slots{grid-template-columns:repeat(6,1fr)}
+  .how{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+  .sticky{display:none}
+  footer{padding-bottom:28px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4.5-2 1.3a10 10 0 0 0 6.2 6.2l1.3-2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+</defs></svg>
+
+<div class="demo-bar">Демо-версия · демо-концепт, не официальный сайт · цены примерные</div>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top"><i>24</i><span><b data-b="name">Шиномонтаж 24/7 у МКАД</b><small>Ландера 54А · круглосуточно</small></span></a>
+    <a class="call" data-b="tel" href="tel:+375291560693"><svg class="ico"><use href="#i-phone"/></svg>Позвонить</a>
+  </div>
+</header>
+
+<header class="hero" id="top">
+  <div class="ph" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="eyebrow">Ландера 54А · у МКАД, Курасовщина</span>
+    <h1>Круглосуточно у МКАД. <em>Цена - до начала работ</em></h1>
+    <p class="sub">Посчитайте цену и займите свободный пост.</p>
+    <div class="actions">
+      <a class="btn" href="#calc">Рассчитать цену</a>
+      <a class="btn ghost" data-b="tel" href="tel:+375291560693">Позвонить</a>
+    </div>
+    <div class="facts">
+      <a class="fact" data-b="google" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#i-star"/></svg><span><b>4,6</b> · 174 отзыва в Google</span></a>
+      <div class="fact"><svg class="ico"><use href="#i-moon"/></svg><span><b>24/7</b>, без выходных</span></div>
+      <div class="fact"><i class="live"></i><span id="queue">Сейчас перед вами 2 машины, ~25 мин</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="s" id="calc">
+  <div class="wrap">
+    <div class="s-head"><h2>Калькулятор</h2><p>Итог с расшифровкой. Он же - цена в записи.</p></div>
+    <div class="calc">
+      <div>
+        <div class="lbl">Машина</div><div class="chips" id="veh"></div>
+        <div class="lbl">Радиус</div><div class="chips" id="rad"></div>
+        <div class="lbl">Работа</div><div class="jobs" id="job"></div>
+        <div id="optw"><div class="lbl">Опции</div><div class="opts" id="opt"></div></div>
+      </div>
+      <div class="receipt" id="receipt"></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="book">
+  <div class="wrap">
+    <div class="s-head"><h2>Запись на пост</h2><p id="bookSub">Только свободные окна. Работаем 24/7.</p></div>
+    <div class="chips" id="days"></div>
+    <div class="lbl">Время суток</div><div class="chips" id="pers"></div>
+    <div class="lbl">Свободно</div><div class="slots" id="slots"></div>
+    <form class="form" id="form" novalidate>
+      <input id="fname" placeholder="Имя" autocomplete="given-name" maxlength="60">
+      <input id="fphone" placeholder="+375 29 000-00-00" inputmode="tel" autocomplete="tel" maxlength="25">
+      <div class="err" id="err"></div>
+      <button class="btn" id="submit" type="submit" disabled>Выберите время</button>
+    </form>
+    <div id="done"></div>
+  </div>
+</section>
+
+<section class="s" id="prices">
+  <div class="wrap">
+    <div class="s-head"><h2>Цены по радиусу</h2><p>Примерные, демо. «-» - уточняйте.</p></div>
+    <div class="chips" id="pveh" style="margin-bottom:10px"></div>
+    <div class="tblw"><table class="tbl" id="ptbl"></table></div>
+    <p class="fine" id="pnote"></p>
+  </div>
+</section>
+
+<section class="s" id="how">
+  <div class="wrap">
+    <div class="s-head"><h2>Как доехать</h2><p>Ландера 54А, у МКАД.</p></div>
+    <div class="how">
+      <div class="map">
+        <svg viewBox="0 0 360 220" fill="none" role="img" aria-label="Условная схема: у МКАД, Курасовщина">
+          <rect width="360" height="220" fill="#18191B"/>
+          <path d="M-20 40 C 90 70, 150 140, 380 150" stroke="#2C2E31" stroke-width="22"/>
+          <path d="M-20 40 C 90 70, 150 140, 380 150" stroke="#FFD21F" stroke-width="1.5" stroke-dasharray="10 8"/>
+          <text x="250" y="132" fill="#B7B8B4" font-family="Golos Text,sans-serif" font-size="12" font-weight="600">МКАД</text>
+          <path d="M120 220 L150 110" stroke="#2C2E31" stroke-width="9"/>
+          <text x="22" y="170" fill="#80827F" font-family="Golos Text,sans-serif" font-size="12">Курасовщина</text>
+          <text x="22" y="186" fill="#80827F" font-family="Golos Text,sans-serif" font-size="10">в сторону центра</text>
+          <circle cx="168" cy="96" r="13" fill="#FFD21F"/>
+          <text x="168" y="100" fill="#151200" font-family="Russo One,sans-serif" font-size="10" text-anchor="middle">24</text>
+          <text x="188" y="80" fill="#F2F1EA" font-family="Golos Text,sans-serif" font-size="13" font-weight="600">Ландера 54А</text>
+          <text x="10" y="212" fill="#80827F" font-family="Golos Text,sans-serif" font-size="9.5">Схема условная</text>
+        </svg>
+      </div>
+      <div>
+        <ul class="marks">
+          <li><svg class="ico"><use href="#i-road"/></svg><span><b>У МКАД</b>, район Курасовщина</span></li>
+          <li><svg class="ico"><use href="#i-pin"/></svg><span><b>ул. Ландера 54А</b>, Минск</span></li>
+          <li><svg class="ico"><use href="#i-clock"/></svg><span><b>Круглосуточно</b>, без выходных</span></li>
+        </ul>
+        <div class="btns2">
+          <a class="btn ghost" data-b="gmaps" href="#" target="_blank" rel="noopener">Google Карты</a>
+          <a class="btn ghost" data-b="ymaps" href="#" target="_blank" rel="noopener">Яндекс Карты</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="reviews">
+  <div class="wrap">
+    <div class="rate">
+      <div class="n">4,6</div>
+      <div><div class="st">★★★★★</div><p>174 отзыва в Google · <a data-b="google" href="#" target="_blank" rel="noopener">читать</a></p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Демо-концепт, не официальный сайт · <a href="../img/CREDITS.txt" target="_blank" rel="noopener">фото: Wikimedia Commons</a></span>
+    <span>Дмитрий Гузерчук · <a href="https://guzerchuk.site" target="_blank" rel="noopener">guzerchuk.site</a></span>
+  </div>
+</footer>
+
+<div class="sticky">
+  <a class="btn" href="#calc">Цена</a>
+  <a class="btn ghost" data-b="tel" href="tel:+375291560693">Позвонить</a>
+</div>
+
+<script src="./engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const E = window.ShinaEngine;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const API = '../api/';
+  let cfg, live = false;
+  const st = { veh: 'crossover', rad: 18, job: 'season', opts: [], day: 0, per: 'evening', slot: null, pveh: 'car' };
+  const LS = 'shina24.bookings';
+  const mine = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { return []; } };
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+
+  async function getJSON(url, opt) {
+    const r = await fetch(url, opt);
+    const ct = r.headers.get('content-type') || '';
+    if (!ct.includes('json')) throw new Error('no api');
+    const j = await r.json();
+    if (!r.ok) { const e = new Error(j.detail || r.status); e.status = r.status; throw e; }
+    return j;
+  }
+  async function load() {
+    try { cfg = await getJSON(API + 'prices'); live = true; }
+    catch (e) { cfg = await (await fetch('../data/prices.json')).json(); live = false; }
+    const b = cfg.business;
+    document.querySelectorAll('[data-b="name"]').forEach(x => x.textContent = b.name);
+    document.querySelectorAll('[data-b="tel"]').forEach(x => x.href = 'tel:' + b.phone_raw);
+    document.querySelectorAll('[data-b="google"]').forEach(x => x.href = cfg.demo.google_url);
+    document.querySelectorAll('[data-b="gmaps"]').forEach(x => x.href = b.maps.google);
+    document.querySelectorAll('[data-b="ymaps"]').forEach(x => x.href = b.maps.yandex);
+    $('pnote').textContent = cfg.price_note + ' Хранение шин - уточняется.';
+    queue(); renderCalc(); renderBook(); renderPrices();
+  }
+  async function queue() {
+    let n = 2;
+    if (live) { try { n = (await getJSON(API + 'queue')).ahead; } catch (e) {} }
+    $('queue').textContent = E.walkinText(cfg, n);
+  }
+
+  /* ---------- calculator ---------- */
+  function chip(label, pressed, on, cls) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (cls ? ' ' + cls : ''); b.innerHTML = label;
+    b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); b.onclick = on; return b;
+  }
+  function renderCalc() {
+    const radii = E.radiiFor(cfg, st.veh);
+    if (!radii.includes(st.rad)) st.rad = radii[Math.min(2, radii.length - 1)];
+    const jobs = cfg.jobs.filter(j => !j.price || E.basePrice(cfg, j.id, st.veh, st.rad) != null);
+    if (!jobs.find(j => j.id === st.job)) st.job = jobs[0].id;
+    $('veh').replaceChildren(...cfg.vehicles.map(v => chip(esc(v.name), v.id === st.veh, () => { st.veh = v.id; st.slot = null; renderCalc(); renderBook(); })));
+    $('rad').replaceChildren(...radii.map(r => chip('R' + r, r === st.rad, () => { st.rad = r; renderCalc(); }, 'r')));
+    $('job').replaceChildren(...jobs.map(j => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'job';
+      b.setAttribute('aria-pressed', j.id === st.job ? 'true' : 'false');
+      b.innerHTML = '<span>' + esc(j.name) + '</span><b>' + E.money(E.basePrice(cfg, j.id, st.veh, st.rad)) + '</b>';
+      b.onclick = () => { st.job = j.id; st.opts = []; st.slot = null; renderCalc(); renderBook(); }; return b;
+    }));
+    const opts = E.optionsFor(cfg, st.job);
+    $('optw').hidden = !opts.length;
+    $('opt').replaceChildren(...opts.map(o => {
+      const l = document.createElement('label'); l.className = 'opt';
+      l.innerHTML = '<input type="checkbox"' + (st.opts.includes(o.id) ? ' checked' : '') + '><span>' + esc(o.name) + '</span><b>+' + o.add[st.job] + ' BYN</b>';
+      l.querySelector('input').onchange = e => { st.opts = e.target.checked ? st.opts.concat(o.id) : st.opts.filter(x => x !== o.id); renderCalc(); };
+      return l;
+    }));
+    const q = E.quote(cfg, st.veh, st.rad, st.job, st.opts);
+    $('receipt').innerHTML = '<h3>' + esc(E.label(cfg, st.veh, st.rad, st.job)) + '</h3>' +
+      q.lines.map((l, i) => '<div class="rl"><span>' + (i ? '+ ' : '') + esc(l.name) + '</span><b>' + E.money(l.price) + '</b></div>').join('') +
+      '<div class="rt"><span>Итого</span><b>' + E.money(q.total) + '</b></div>' +
+      '<div class="inc"><p><b>Входит</b>' + q.included.map(esc).join(' · ') + '</p><p class="no"><b>Не входит</b>' + q.excluded.map(esc).join(' · ') + '</p></div>' +
+      '<a class="btn" href="#book">Записаться' + (q.total != null ? ' за ' + q.total + ' BYN' : '') + '</a>' +
+      '<p class="fine">' + esc(cfg.guarantee) + ' ' + esc(cfg.price_note) + '</p>';
+    $('bookSub').textContent = E.label(cfg, st.veh, st.rad, st.job) + ' · ' + E.money(q.total) + ' · ~' + q.duration + ' мин';
+  }
+
+  /* ---------- booking (API, else local mock with demo bookings) ---------- */
+  function localBookings() {
+    return E.demoBookings(cfg).concat(mine().map((b, i) => ({ id: 1000 + i, post: b.post, start: b.start, dur: b.dur, status: 'booked' })));
+  }
+  const DAYN = ['Сегодня', 'Завтра', 'Послезавтра'];
+  const dateOf = d => { const x = new Date(); x.setDate(x.getDate() + d); return x; };
+  const iso = d => { const x = dateOf(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  async function slotsFor(day, per) {
+    const dur = E.duration(cfg, st.job, st.veh);
+    const p = cfg.periods.find(x => x.id === per);
+    if (live) {
+      try {
+        const r = await getJSON(API + 'slots?vehicle=' + st.veh + '&job=' + st.job + '&date=' + iso(day));
+        return r.slots.map(s => day * 1440 + E.hm(s.time)).filter(t => { const m = t - day * 1440; return m >= E.hm(p.from) && m < (p.to === '24:00' ? 1440 : E.hm(p.to)); });
+      } catch (e) { live = false; }
+    }
+    return E.freeSlots(cfg, localBookings(), dur, day, nowMin(), p).map(s => s.t);
+  }
+  async function renderBook() {
+    $('days').replaceChildren(...[0, 1, 2].map(d => chip(DAYN[d], d === st.day, () => { st.day = d; st.slot = null; renderBook(); })));
+    $('pers').replaceChildren(...cfg.periods.map(p => chip(esc(p.name) + ' <small>' + p.from + '-' + p.to + '</small>', p.id === st.per, () => { st.per = p.id; st.slot = null; renderBook(); })));
+    const ts = await slotsFor(st.day, st.per);
+    $('slots').replaceChildren(...(ts.length ? ts.map(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'slot'; b.textContent = E.fmt(t);
+      b.setAttribute('aria-pressed', t === st.slot ? 'true' : 'false');
+      b.onclick = () => { st.slot = t; renderBook(); }; return b;
+    }) : [Object.assign(document.createElement('div'), { className: 'empty', textContent: 'В это время всё занято - выберите другое.' })]));
+    $('slots').style.display = ts.length ? '' : 'block';
+    const q = E.quote(cfg, st.veh, st.rad, st.job, st.opts);
+    $('submit').disabled = st.slot == null;
+    $('submit').textContent = st.slot == null ? 'Выберите время' : 'Записаться на ' + DAYN[st.day].toLowerCase() + ', ' + E.fmt(st.slot) + (q.total != null ? ' · ' + q.total + ' BYN' : '');
+  }
+  $('form').onsubmit = async ev => {
+    ev.preventDefault();
+    const name = $('fname').value.trim(), phone = $('fphone').value.trim();
+    if (!name || phone.replace(/\D/g, '').length < 7) { $('err').textContent = 'Укажите имя и телефон'; return; }
+    $('err').textContent = '';
+    const q = E.quote(cfg, st.veh, st.rad, st.job, st.opts);
+    const body = { vehicle: st.veh, radius: st.rad, job: st.job, options: q.options, date: iso(st.day), time: E.fmt(st.slot), name, phone };
+    let res = null;
+    if (live) {
+      try { res = await getJSON(API + 'bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+      catch (e) { if (e.status === 409) { $('err').textContent = 'Это время только что заняли - выберите другое'; st.slot = null; renderBook(); return; } live = false; }
+    }
+    if (!res) {
+      const post = E.pickPost(cfg, localBookings(), st.slot, q.duration);
+      if (!post) { $('err').textContent = 'Это время только что заняли - выберите другое'; st.slot = null; renderBook(); return; }
+      const list = mine(); list.push({ post, start: st.slot, dur: q.duration });
+      try { localStorage.setItem(LS, JSON.stringify(list)); } catch (e) {}
+      res = { code: Math.random().toString(36).slice(2, 7).toUpperCase(), post_name: cfg.posts.find(p => p.id === post).name, total: q.total, label: E.label(cfg, st.veh, st.rad, st.job), lines: q.lines, guarantee: cfg.guarantee };
+    }
+    const b = cfg.business;
+    $('done').innerHTML = '<div class="done"><h3>Вы записаны</h3>' +
+      '<p>🕒 <b>' + DAYN[st.day] + ', ' + E.fmt(st.slot) + '</b> · ' + esc(res.post_name) + '</p>' +
+      '<p>📍 ' + esc(b.address) + ' (' + esc(b.district) + ')</p>' +
+      '<p>🧾 ' + esc(res.label) + ': <b>' + E.money(res.total) + '</b> - цена зафиксирована</p>' +
+      '<p>Код записи: <b>' + esc(res.code) + '</b>' + (live ? '' : ' (демо)') + '</p>' +
+      '<div class="g">' + esc(res.guarantee) + '</div></div>';
+    $('form').hidden = true; st.slot = null;
+    $('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  /* ---------- price table ---------- */
+  function renderPrices() {
+    $('pveh').replaceChildren(...cfg.vehicles.map(v => chip(esc(v.name), v.id === st.pveh, () => { st.pveh = v.id; renderPrices(); })));
+    const jobs = cfg.jobs.filter(j => j.price);
+    const rows = E.radiiFor(cfg, st.pveh).map(r => '<tr><td>R' + r + '</td>' + jobs.map(j => { const p = E.basePrice(cfg, j.id, st.pveh, r); return p == null ? '<td class="na">-</td>' : '<td>' + p + '</td>'; }).join('') + '</tr>');
+    $('ptbl').innerHTML = '<thead><tr><th>BYN</th>' + jobs.map(j => '<th>' + esc(j.short) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>';
+  }
+  load();
+})();
+</script>
+</body>
+</html>
